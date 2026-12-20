@@ -12,12 +12,22 @@
       return;
     }
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
-    if (k === 't' || k === 'w' || k === 'l' || k === 'k' || k === 'd' || k === 'tab' || k === '\\' || (k >= '1' && k <= '9')) {
+    if (k === 't' || k === 'w' || k === 'l' || k === 'k' || k === 'd' || k === 'tab' || k === '\\' || k === '+' || (k >= '1' && k <= '9')) {
       e.preventDefault();
       e.stopPropagation();
       post({ t: 'key', key: k, shift: e.shiftKey, alt: false });
     }
   }, true);
+
+  // Shift-click a link to open it in Peek; Escape closes a Peek card.
+  document.addEventListener('click', function (e) {
+    if (!e.shiftKey || e.ctrlKey || e.altKey) return;
+    var a = e.target && e.target.closest && e.target.closest('a[href]');
+    if (!a || !/^https?:/i.test(a.href)) return;
+    e.preventDefault(); e.stopPropagation();
+    post({ t: 'peek', url: a.href });
+  }, true);
+  window.addEventListener('keydown', function (e) { if (e.key === 'Escape') post({ t: 'esc' }); }, true);
 
   if (window !== window.top) return;   // password handling runs in the top page only
 

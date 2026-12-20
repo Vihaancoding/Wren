@@ -105,7 +105,11 @@ public sealed partial class MainWindow
             ("Tidy Tabs", "🧹", () => Tidy_Click(this, null!)),
             ("Clear Tabs", "🧼", () => Clear_Click(this, null!)),
             ("Toggle Sidebar", "▭", () => SetSidebarHidden(!_sidebarHidden)),
+            ("Split View", "◫", async () => await ToggleSplitAsync()),
+            ("Export Page as PDF", "📄", () => ExportPdf_Click(this, null!)),
             ("Import from Another Browser", "⇩", () => Import_Click(this, null!)),
+            ("Import from Arc", "⇩", () => ImportArc_Click(this, null!)),
+            ("Import Passwords from CSV", "⇩", () => ImportPasswordsCsv_Click(this, null!)),
             ("Saved Passwords", "🔑", () => Passwords_Click(this, null!)),
             ("Settings", "⚙", () => Settings_Click(this, null!)),
         };
@@ -222,6 +226,12 @@ public sealed partial class MainWindow
         var imp = new MenuFlyoutItem { Text = "Import from another browser..." };
         imp.Click += (_, _) => Import_Click(this, null!);
         flyout.Items.Add(imp);
+        var arc = new MenuFlyoutItem { Text = "Import from Arc..." };
+        arc.Click += (_, _) => ImportArc_Click(this, null!);
+        flyout.Items.Add(arc);
+        var csv = new MenuFlyoutItem { Text = "Import passwords from CSV..." };
+        csv.Click += (_, _) => ImportPasswordsCsv_Click(this, null!);
+        flyout.Items.Add(csv);
         var pw = new MenuFlyoutItem { Text = "Saved passwords..." };
         pw.Click += (_, _) => Passwords_Click(this, null!);
         flyout.Items.Add(pw);

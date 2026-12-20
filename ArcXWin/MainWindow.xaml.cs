@@ -179,7 +179,21 @@ public sealed partial class MainWindow : Window
             MarkDirty();
         };
         core.HistoryChanged += (_, _) => { if (tab == _current) UpdateNav(); };
-        core.NavigationStarting += (_, _) => { if (tab == _current) LoadBar.Visibility = Visibility.Visible; };
+        core.NavigationStarting += (_, e) =>
+        {
+            // Like the Mac app: a link from a pinned tab or favorite to another site opens in Peek.
+            if (e.IsUserInitiated && !e.IsRedirected && tab != _peekTab
+                && (tab.IsPinned || OwnerOf(tab)?.Favorites.Contains(tab) == true)
+                && Uri.TryCreate(e.Uri, UriKind.Absolute, out var to) && to.Scheme.StartsWith("http")
+                && Uri.TryCreate(core.Source, UriKind.Absolute, out var from) && from.Host.Length > 0
+                && UrlParser.SiteKey(to.Host) != UrlParser.SiteKey(from.Host))
+            {
+                e.Cancel = true;
+                _ = OpenPeekAsync(e.Uri, tab.ProfileId);
+                return;
+            }
+            if (tab == _current) LoadBar.Visibility = Visibility.Visible;
+        };
         core.NavigationCompleted += (_, e) =>
         {
             if (tab == _current) LoadBar.Visibility = Visibility.Collapsed;
@@ -237,6 +251,7 @@ public sealed partial class MainWindow : Window
     {
         var previous = _current;
         _current = tab;
+        if (tab is not null && tab == _split) _split = null;
         _space.SelectedTabId = tab?.Id;
         PasswordBar.IsOpen = false;
         LoadBar.Visibility = Visibility.Collapsed;
@@ -258,10 +273,10 @@ public sealed partial class MainWindow : Window
         var view = await EnsureViewAsync(tab);
         if (view is null || _current != tab) return;     // failed, or the user clicked another tab meanwhile
 
-        WebHost.Children.Clear();
-        WebHost.Children.Add(view);
         view.CoreWebView2.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Normal;
         if (view.CoreWebView2.IsSuspended) view.CoreWebView2.Resume();
+        await HostAsync();
+        if (_current != tab) return;
         UpdateNav();
         if (previous is not null && previous != tab && previous.View is { CoreWebView2: not null } pv) _ = BackgroundAsync(previous, pv);
         MarkDirty();
@@ -321,6 +336,7 @@ public sealed partial class MainWindow : Window
             WorkspaceStore.SaveArchive(_archive);
         }
         if (tab == _current) WebHost.Children.Clear();
+        if (tab == _split) { _split = null; _ = HostAsync(); }
         tab.View?.Close();
         tab.View = null;
         space.Tabs.Remove(tab);
@@ -382,7 +398,16 @@ public sealed partial class MainWindow : Window
             var root = doc.RootElement;
             switch (root.GetProperty("t").GetString())
             {
-                case "key" when tab == _current:
+                case "peek" when tab == _current || tab == _split:
+                    if (root.GetProperty("url").GetString() is { } purl && purl.StartsWith("http", StringComparison.OrdinalIgnoreCase)) _ = OpenPeekAsync(purl, tab.ProfileId);
+                    break;
+                case "esc" when tab == _peekTab:
+                    ClosePeek();
+                    break;
+                case "key" when tab == _peekTab:
+                    if (root.GetProperty("key").GetString() == "w") ClosePeek();
+                    break;
+                case "key" when tab == _current || tab == _split:
                     HandleShortcut(root.GetProperty("key").GetString() ?? "", root.GetProperty("shift").GetBoolean(), root.TryGetProperty("alt", out var alt) && alt.GetBoolean());
                     break;
                 case "need" when AppSettings.Current.PasswordsEnabled:
@@ -411,6 +436,7 @@ public sealed partial class MainWindow : Window
             case "l": ShowCommandBar(newTab: false, initial: _current?.Url ?? ""); break;
             case "w": if (_current is { } t) CloseTab(t); break;
             case "d": ToggleBookmark(); break;
+            case "+": _ = ToggleSplitAsync(); break;
             case "\\": SetSidebarHidden(!_sidebarHidden); break;
             case "tab": CycleTab(shift ? -1 : 1); break;
             default:
@@ -500,7 +526,7 @@ public sealed partial class MainWindow : Window
         tab.Url = url;
         var view = await EnsureViewAsync(tab);
         if (view is null) return;
-        if (_current == tab && !WebHost.Children.Contains(view)) { WebHost.Children.Clear(); WebHost.Children.Add(view); }
+        if (_current == tab && !WebHost.Children.Contains(view)) await HostAsync();
         view.CoreWebView2.Navigate(url);
     }
 

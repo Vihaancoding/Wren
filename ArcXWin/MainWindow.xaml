@@ -17,6 +17,7 @@
               <MenuFlyoutSeparator />
               <MenuFlyoutItem Text="Duplicate" Click="Duplicate_Click" Tag="{x:Bind}" />
               <MenuFlyoutItem Text="Copy Link" Click="CopyLink_Click" Tag="{x:Bind}" />
+              <MenuFlyoutItem Text="Open in Split View" Click="Split_Click" Tag="{x:Bind}" />
               <MenuFlyoutItem Text="Move to Space..." Click="MoveToSpace_Click" Tag="{x:Bind}" />
               <MenuFlyoutSeparator />
               <MenuFlyoutItem Text="Close Other Tabs" Click="CloseOthers_Click" Tag="{x:Bind}" />
