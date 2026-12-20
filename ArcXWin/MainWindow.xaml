@@ -73,7 +73,7 @@
     </Grid.KeyboardAccelerators>
 
     <!-- Sidebar: toolbar, URL pill, favorites, space header, pinned + today, new tab, space bar. -->
-    <Grid x:Name="Sidebar" Grid.Column="0">
+    <Grid x:Name="Sidebar" Grid.Column="0" Canvas.ZIndex="10" PointerEntered="Sidebar_PointerEntered" PointerExited="Sidebar_PointerExited">
       <Grid.RowDefinitions>
         <RowDefinition Height="40" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
         <RowDefinition Height="*" /><RowDefinition Height="Auto" />
@@ -111,7 +111,7 @@
         <StackPanel Spacing="2">
           <!-- Space header -->
           <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Padding="10,4,2,4">
-            <TextBlock x:Name="SpaceIcon" FontSize="14" VerticalAlignment="Center" />
+            <ContentControl x:Name="SpaceIcon" IsTabStop="False" VerticalAlignment="Center" />
             <TextBlock x:Name="SpaceName" Grid.Column="1" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
             <Button x:Name="SpaceMenuBtn" Grid.Column="2" Style="{StaticResource ToolbarButton}" Content="&#xE712;" ToolTipService.ToolTip="Space menu" />
           </Grid>
@@ -155,9 +155,13 @@
       </Grid>
     </Grid>
 
+    <!-- With the sidebar hidden, touching the left edge slides it back in as an overlay. -->
+    <Border x:Name="EdgeHover" Grid.Column="1" Width="8" HorizontalAlignment="Left" Background="Transparent" Visibility="Collapsed"
+            Canvas.ZIndex="5" PointerEntered="Edge_PointerEntered" />
+
     <!-- The page sits on a rounded panel inset from the window, like the Mac app. -->
     <Grid Grid.Column="1" RowDefinitions="32,*">
-      <Grid x:Name="TitleStrip" Background="Transparent">
+      <Grid x:Name="TitleStrip" Background="Transparent" Margin="0">
         <Button x:Name="ShowSidebarBtn" Style="{StaticResource ToolbarButton}" Visibility="Collapsed" HorizontalAlignment="Left" Margin="6,2,0,2"
                 Click="ShowSidebar_Click" Content="&#xE700;" ToolTipService.ToolTip="Show sidebar (Ctrl+\)" />
       </Grid>

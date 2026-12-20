@@ -86,7 +86,7 @@ public sealed class CommandPalette : UserControl
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(24) });
             row.ColumnDefinitions.Add(new ColumnDefinition());
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            row.Children.Add(new TextBlock { Text = c.Glyph, FontSize = 15, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center });
+            var gi = Ui.IconEl(c.Glyph, 14); gi.VerticalAlignment = VerticalAlignment.Center; gi.HorizontalAlignment = HorizontalAlignment.Center; row.Children.Add(gi);
             var title = new TextBlock { Text = c.Title, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
             Grid.SetColumn(title, 1);
             row.Children.Add(title);

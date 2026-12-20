@@ -24,7 +24,7 @@ public static class WorkspaceStore
         {
             foreach (var r in rec.Spaces)
             {
-                var s = new Space { Id = r.Id, Name = r.Name, ColorHex = r.ColorHex, Icon = r.Icon, ProfileId = r.ProfileId, SelectedTabId = r.SelectedTabId };
+                var s = new Space { Id = r.Id, Name = r.Name, ColorHex = r.ColorHex, Icon = Array.IndexOf(Space.LegacyEmoji, r.Icon) is var li and >= 0 ? Space.Icons[li] : r.Icon, ProfileId = r.ProfileId, SelectedTabId = r.SelectedTabId };
                 foreach (var f in r.CollapsedFolders ?? new()) s.CollapsedFolders.Add(f);
                 Fill(s.Favorites, r.Favorites, s.ProfileId, true);
                 Fill(s.Pinned, r.Pinned, s.ProfileId, true);

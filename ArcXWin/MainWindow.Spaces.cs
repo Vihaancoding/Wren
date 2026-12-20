@@ -18,7 +18,7 @@ public sealed partial class MainWindow
         FavGrid.ItemsSource = s.Favorites;
         TabList.ItemsSource = s.Tabs;
         RebuildPinnedView();
-        SpaceIcon.Text = s.Icon;
+        SpaceIcon.Content = Ui.IconEl(s.Icon, 14);
         SpaceName.Text = s.Name;
         Root.Background = Ui.SpaceWash(s.ColorHex, Application.Current.RequestedTheme == ApplicationTheme.Dark);
         SpaceMenuBtn.Flyout = BuildSpaceMenu();
@@ -53,9 +53,8 @@ public sealed partial class MainWindow
             var current = s == _space;
             var b = new Button
             {
-                Content = new TextBlock { Text = s.Icon, FontSize = 14 },
+                Content = Ui.IconEl(s.Icon, 14),
                 Style = (Style)Application.Current.Resources["ToolbarButton"],
-                FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Segoe UI Emoji"),
                 Background = current ? (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["ArcSidebarActive"] : new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent)
             };
             ToolTipService.SetToolTip(b, $"{s.Name}  (Alt+{_spaces.IndexOf(s) + 1})");
@@ -151,7 +150,7 @@ public sealed partial class MainWindow
 
         var icons = new GridView { SelectionMode = ListViewSelectionMode.Single, Header = "Icon" };
         foreach (var ic in Space.Icons)
-            icons.Items.Add(new GridViewItem { Tag = ic, Content = new TextBlock { Text = ic, FontSize = 18 }, IsSelected = ic == s.Icon });
+            icons.Items.Add(new GridViewItem { Tag = ic, Content = Ui.IconEl(ic, 16), IsSelected = ic == s.Icon });
         icons.SelectionChanged += (_, _) => { if (icons.SelectedItem is GridViewItem { Tag: string i }) icon = i; };
 
         var profile = new ComboBox { Header = "Profile (cookies, logins, site data)", HorizontalAlignment = HorizontalAlignment.Stretch };
@@ -274,7 +273,7 @@ public sealed partial class MainWindow
         if (TagTab(sender) is not { } t || OwnerOf(t) is not { } from) return;
         var others = _spaces.Where(s => s != from).ToList();
         if (others.Count == 0) { await ShowMessageAsync("Move to Space", "Create another space first."); return; }
-        var box = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, ItemsSource = others.Select(s => $"{s.Icon}  {s.Name}").ToList(), SelectedIndex = 0 };
+        var box = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, ItemsSource = others.Select(s => s.Name).ToList(), SelectedIndex = 0 };
         var d = new ContentDialog { XamlRoot = Root.XamlRoot, Title = "Move to space", Content = box, PrimaryButtonText = "Move", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Primary };
         if (await d.ShowAsync() != ContentDialogResult.Primary || box.SelectedIndex < 0) return;
         await MoveTabToSpace(t, others[box.SelectedIndex]);

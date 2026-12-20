@@ -47,4 +47,29 @@ public static class Ui
         }
         return brush;
     }
+
+    // Space icons are stored under their SF Symbol names (like the Mac app) and drawn from Segoe Fluent Icons.
+    private static readonly Dictionary<string, string> Glyphs = new()
+    {
+        ["sparkles"] = "\uE734", ["leaf.fill"] = "\uE774", ["flame.fill"] = "\uE706", ["bolt.fill"] = "\uE945",
+        ["moon.stars.fill"] = "\uE708", ["paintpalette.fill"] = "\uE790", ["cup.and.saucer.fill"] = "\uE76E",
+        ["mountain.2.fill"] = "\uE709", ["atom"] = "\uE943", ["tortoise.fill"] = "\uE753", ["hare.fill"] = "\uE7FC",
+        ["drop.fill"] = "\uEA80", ["person.fill"] = "\uE77B", ["graduationcap.fill"] = "\uE7BE", ["circle.fill"] = "\uEA3B",
+        // Palette rows used to be emoji.
+        ["🗂"] = "\uE8B7", ["🌐"] = "\uE774", ["🔍"] = "\uE721", ["🗔"] = "\uE8A1", ["★"] = "\uE734", ["🕘"] = "\uE81C",
+        ["➕"] = "\uE710", ["⚙"] = "\uE713", ["↩"] = "\uE7A7", ["🧹"] = "\uE74D", ["🧼"] = "\uE74D", ["▭"] = "\uE700",
+        ["◫"] = "\uE7C4", ["📄"] = "\uE8A5", ["⇩"] = "\uE896", ["🔑"] = "\uE192", ["⟳"] = "\uE72C", ["✎"] = "\uE70F",
+        ["🔗"] = "\uE71B", ["✕"] = "\uE711", ["⌂"] = "\uE80F",
+    };
+
+    public static FrameworkElement IconEl(string icon, double size, Brush? fg = null)
+    {
+        if (Glyphs.TryGetValue(icon, out var g))
+        {
+            var f = new FontIcon { Glyph = g, FontSize = size };
+            if (fg is not null) f.Foreground = fg;
+            return f;
+        }
+        return new TextBlock { Text = icon, FontSize = size };
+    }
 }

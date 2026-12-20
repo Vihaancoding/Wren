@@ -63,7 +63,7 @@ public sealed class StartPage : UserControl
             var isCurrent = s == current;
             var b = new Button
             {
-                Content = $"{s.Icon}  {s.Name}",
+                Content = s.Name,
                 CornerRadius = new CornerRadius(14),
                 Padding = new Thickness(12, 4, 12, 4),
                 Background = isCurrent ? Ui.Brush(s.ColorHex, 50) : new SolidColorBrush(Microsoft.UI.Colors.Transparent),

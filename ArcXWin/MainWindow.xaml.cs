@@ -38,6 +38,10 @@ public sealed partial class MainWindow : Window
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1360, 860));
         // Like the Mac window: translucent material under the sidebar, the page on a rounded panel.
         SystemBackdrop = new Microsoft.UI.Xaml.Media.MicaBackdrop();
+        _peekTimer = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread().CreateTimer();
+        _peekTimer.Interval = TimeSpan.FromMilliseconds(450);
+        _peekTimer.IsRepeating = false;
+        _peekTimer.Tick += (_, _) => { _peeking = false; ApplySidebarLayout(); };
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(TitleStrip);
         AppWindow.TitleBar.ButtonBackgroundColor = Microsoft.UI.Colors.Transparent;
@@ -412,19 +416,55 @@ public sealed partial class MainWindow : Window
     private void SetFullScreen(bool on)
     {
         AppWindow.SetPresenter(on ? AppWindowPresenterKind.FullScreen : AppWindowPresenterKind.Default);
-        SidebarCol.Width = on ? new GridLength(0) : (_sidebarHidden ? new GridLength(0) : new GridLength(264));
-        Sidebar.Visibility = on || _sidebarHidden ? Visibility.Collapsed : Visibility.Visible;
+        ApplySidebarLayout();
+        if (on) { SidebarCol.Width = new GridLength(0); Sidebar.Visibility = Visibility.Collapsed; EdgeHover.Visibility = Visibility.Collapsed; }
     }
+
+    private bool _peeking;
+    private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _peekTimer;
 
     private void SetSidebarHidden(bool hidden)
     {
         _sidebarHidden = hidden;
-        SidebarCol.Width = new GridLength(hidden ? 0 : 264);
-        Sidebar.Visibility = hidden ? Visibility.Collapsed : Visibility.Visible;
-        ShowSidebarBtn.Visibility = hidden ? Visibility.Visible : Visibility.Collapsed;
+        _peeking = false;
+        ApplySidebarLayout();
     }
 
-    private void HideSidebar_Click(object s, RoutedEventArgs e) => SetSidebarHidden(true);
+    /// Docked: 264 column. Hidden: no column, a hover strip on the left edge, and the sidebar floats over the page while peeking.
+    private void ApplySidebarLayout()
+    {
+        var docked = !_sidebarHidden;
+        SidebarCol.Width = new GridLength(docked ? 264 : 0);
+        Sidebar.SetValue(Grid.ColumnSpanProperty, docked ? 1 : 2);
+        Sidebar.HorizontalAlignment = docked ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+        Sidebar.Width = docked ? double.NaN : 264;
+        Sidebar.Margin = docked ? new Thickness(0) : new Thickness(8, 8, 0, 8);
+        Sidebar.CornerRadius = new CornerRadius(docked ? 0 : 12);
+        Sidebar.BorderThickness = new Thickness(docked ? 0 : 1);
+        Sidebar.BorderBrush = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["ArcFloatingEdge"];
+        Sidebar.Background = docked ? null : (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["ArcFloating"];
+        Sidebar.Visibility = docked || _peeking ? Visibility.Visible : Visibility.Collapsed;
+        EdgeHover.Visibility = docked ? Visibility.Collapsed : Visibility.Visible;
+        ShowSidebarBtn.Visibility = Visibility.Collapsed;
+        // Leave room for the caption buttons' drag strip only; nothing else sits in it now.
+    }
+
+    private void Edge_PointerEntered(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
+    {
+        if (!_sidebarHidden) return;
+        _peekTimer.Stop();
+        _peeking = true;
+        ApplySidebarLayout();
+    }
+
+    private void Sidebar_PointerEntered(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e) => _peekTimer.Stop();
+
+    private void Sidebar_PointerExited(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
+    {
+        if (_sidebarHidden && _peeking) _peekTimer.Start();
+    }
+
+    private void HideSidebar_Click(object s, RoutedEventArgs e) => SetSidebarHidden(!_sidebarHidden);
     private void ShowSidebar_Click(object s, RoutedEventArgs e) => SetSidebarHidden(false);
 
     // ---- page messages: shortcuts, save password, autofill -----------------------------------------------
