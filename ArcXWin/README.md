@@ -17,6 +17,7 @@ process group and data folder.
 * **Archive**: closed, tidied, cleared and unused tabs (12 h by default) are archived and restorable; Ctrl+Shift+T reopens the last closed tab.
 * **Tab sleeping**: background tabs drop to low memory and suspend; after N minutes (default 10) the WebView2 is closed. Tabs playing audio never sleep.
 * **Peek**: Shift-click a link, or click a link from a pinned tab or favorite to another site. Esc closes it; the expand button keeps it as a tab.
+* **History per profile** (spaces sharing a profile share it), **drag and drop** (reorder, drop above the divider to pin, drop on a space icon to move, drop on a folder to file a tab) and **folders in pinned tabs** (collapsible, Arc's pinned folders import).
 * **Split view** (Ctrl+Shift+=), **content blocking** (same ~80 ad/tracker domains, per-site exceptions via the command bar),
   **passwords** (save prompt, autofill, DPAPI-encrypted store), fullscreen video, Export as PDF.
 * **Import**: bookmarks, history and passwords from Chrome, Edge, Brave, Vivaldi and Chromium; Arc's `StorableSidebar.json` (spaces, pinned, tabs, favorites); passwords CSV.
@@ -24,7 +25,7 @@ process group and data folder.
 ## Not ported yet
 
 Briefing, Screen Time and limits, Focus, the site gate / Ollama features, page summaries and citations, the developer panel,
-the Tab Memory debug window, per-space history, drag and drop in the sidebar, folders in pinned tabs, and the
+the Tab Memory debug window, and the
 Arc-cookie/password import. Passkeys use WebView2's own Windows Hello support. Web extensions aren't hosted.
 
 ## Run it
