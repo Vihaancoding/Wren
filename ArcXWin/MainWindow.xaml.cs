@@ -22,7 +22,7 @@ public sealed partial class MainWindow : Window
     private readonly DispatcherQueueTimer _tick;
     private readonly DispatcherQueueTimer _saveTimer;
     private readonly StartPage _start = new();
-    private readonly CommandBar _bar = new();
+    private readonly CommandPalette _bar = new();
     private List<Suggestion> _bookmarkFlat = new();
     private Space _space = null!;
     private TabItem? _current;

@@ -18,7 +18,7 @@ public sealed class CommandItem
 /// The command bar (Ctrl+T / Ctrl+L / Ctrl+K): one field, results grouped as Suggestions, Tabs,
 /// Spaces, Bookmarks, History and Commands, fully keyboard-driven.
 /// </summary>
-public sealed class CommandBar : UserControl
+public sealed class CommandPalette : UserControl
 {
     private readonly TextBox _input = new() { FontSize = 16, Height = 44, Padding = new Thickness(14, 11, 14, 8), BorderThickness = new Thickness(0), Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent) };
     private readonly ListView _list = new() { SelectionMode = ListViewSelectionMode.Single, MaxHeight = 420, IsItemClickEnabled = true };
@@ -28,7 +28,7 @@ public sealed class CommandBar : UserControl
     /// <summary>Builds the results for the text typed so far.</summary>
     public Func<string, List<CommandItem>>? Provider;
 
-    public CommandBar()
+    public CommandPalette()
     {
         Visibility = Visibility.Collapsed;
         _card.Background = (Brush)Application.Current.Resources["AcrylicInAppFillColorDefaultBrush"];
