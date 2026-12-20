@@ -26,6 +26,10 @@ final class WebViewContainer: NSView {
 
     func host(_ webView: WKWebView?) {
         if let webView, hosted === webView, webView.superview === self { return }
+        // While a page is fullscreen (or entering/leaving it) WebKit has moved its web view into
+        // its own fullscreen window. Putting it back here, as any SwiftUI refresh would, pulls it
+        // out of that window and leaves a black screen. WebKit returns it itself when fullscreen ends.
+        if let webView, webView.fullscreenState != .notInFullscreen { return }
 
         if let hosted, hosted.superview === self {
             hosted.removeFromSuperview()
@@ -33,14 +37,13 @@ final class WebViewContainer: NSView {
         hosted = nil
 
         guard let webView else { return }
-        webView.translatesAutoresizingMaskIntoConstraints = false
+        // Autoresizing rather than constraints: WebKit drops a view's constraints when it moves the
+        // web view into its fullscreen window, so after leaving fullscreen the page would not be
+        // laid out again. A frame plus a resizing mask survives that round trip.
+        webView.translatesAutoresizingMaskIntoConstraints = true
+        webView.autoresizingMask = [.width, .height]
+        webView.frame = bounds
         addSubview(webView)
-        NSLayoutConstraint.activate([
-            webView.leadingAnchor.constraint(equalTo: leadingAnchor),
-            webView.trailingAnchor.constraint(equalTo: trailingAnchor),
-            webView.topAnchor.constraint(equalTo: topAnchor),
-            webView.bottomAnchor.constraint(equalTo: bottomAnchor)
-        ])
         hosted = webView
         PerfProbe.sinceSwitch("switchToPageAttached")
         Task { @MainActor [weak webView] in
