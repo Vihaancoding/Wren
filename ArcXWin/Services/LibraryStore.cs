@@ -7,12 +7,19 @@ namespace ArcXWin.Services;
 public static class LibraryStore
 {
     private static string BookmarksPath => Path.Combine(SessionStore.DataFolder, "bookmarks.json");
-    private static string HistoryPath => Path.Combine(SessionStore.DataFolder, "history.json");
+    private static string LegacyHistoryPath => Path.Combine(SessionStore.DataFolder, "history.json");
+    private static string HistoryPath(Guid profile) => Path.Combine(SessionStore.DataFolder, $"history-{profile:N}.json");
 
     public static List<BookmarkNode> LoadBookmarks() => Read<List<BookmarkNode>>(BookmarksPath) ?? new();
-    public static List<HistoryEntry> LoadHistory() => Read<List<HistoryEntry>>(HistoryPath) ?? new();
+    /// <summary>History belongs to a profile. The first profile adopts the old single history.json.</summary>
+    public static List<HistoryEntry> LoadHistory(Guid profile, bool adoptLegacy)
+    {
+        var own = Read<List<HistoryEntry>>(HistoryPath(profile));
+        if (own is not null) return own;
+        return adoptLegacy ? Read<List<HistoryEntry>>(LegacyHistoryPath) ?? new() : new();
+    }
     public static void SaveBookmarks(List<BookmarkNode> v) => Write(BookmarksPath, v);
-    public static void SaveHistory(List<HistoryEntry> v) => Write(HistoryPath, v);
+    public static void SaveHistory(Guid profile, List<HistoryEntry> v) => Write(HistoryPath(profile), v);
 
     /// <summary>Adds entries, keeping one per URL (most recent visit wins, visit counts add up).</summary>
     public static List<HistoryEntry> MergeHistory(IEnumerable<HistoryEntry> existing, IEnumerable<HistoryEntry> incoming) =>

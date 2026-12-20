@@ -18,7 +18,8 @@ public sealed partial class MainWindow : Window
     private readonly List<Space> _spaces;
     private readonly List<ArchivedTab> _archive;
     private readonly Dictionary<Guid, Task<CoreWebView2Environment>> _envs = new();
-    private readonly Dictionary<string, HistoryEntry> _history = new();
+    private readonly Dictionary<Guid, Dictionary<string, HistoryEntry>> _histories = new();
+    private readonly HashSet<Guid> _historyDirtyProfiles = new();
     private readonly DispatcherQueueTimer _tick;
     private readonly DispatcherQueueTimer _saveTimer;
     private readonly StartPage _start = new();
@@ -29,19 +30,25 @@ public sealed partial class MainWindow : Window
     private string? _pageScript;
     private bool _syncing;
     private bool _dirty;
-    private bool _historyDirty;
     private bool _sidebarHidden;
 
     public MainWindow()
     {
         InitializeComponent();
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1360, 860));
-        LoadLibrary();
 
         var (profiles, spaces, current) = WorkspaceStore.Load();
         _profiles = profiles;
         _spaces = spaces;
         _archive = WorkspaceStore.LoadArchive();
+        LoadLibrary();
+
+        PinnedList.ItemsSource = _pinnedView;
+        PinnedList.ItemTemplateSelector = new Views.PinnedTemplateSelector
+        {
+            Tab = (DataTemplate)Root.Resources["TabRow"],
+            Folder = (DataTemplate)Root.Resources["FolderRowTemplate"]
+        };
 
         _start.OpenQuery = q => OpenInNewTab(UrlParser.Destination(q));
         _start.OpenUrl = OpenInNewTab;
@@ -67,10 +74,21 @@ public sealed partial class MainWindow : Window
 
     // ---- library (history and bookmarks kept in memory for the command bar) --------------------------
 
+    /// History belongs to a profile (like the Mac app): spaces that share a profile share its history.
+    private Dictionary<string, HistoryEntry> HistoryFor(Guid profileId)
+    {
+        if (_histories.TryGetValue(profileId, out var h)) return h;
+        h = new Dictionary<string, HistoryEntry>();
+        foreach (var e in LibraryStore.LoadHistory(profileId, adoptLegacy: profileId == _profiles[0].Id)) h[e.Url] = e;
+        return _histories[profileId] = h;
+    }
+
+    private Dictionary<string, HistoryEntry> _history => HistoryFor(_space.ProfileId);
+
     private void LoadLibrary()
     {
-        _history.Clear();
-        foreach (var h in LibraryStore.LoadHistory()) _history[h.Url] = h;
+        _histories.Clear();
+        _historyDirtyProfiles.Clear();
         RebuildBookmarkIndex();
     }
 
@@ -87,20 +105,26 @@ public sealed partial class MainWindow : Window
         UpdateStar();
     }
 
-    private void RecordVisit(string url, string title)
+    private void RecordVisit(Guid profileId, string url, string title)
     {
         if (!url.StartsWith("http", StringComparison.OrdinalIgnoreCase)) return;
-        _history.TryGetValue(url, out var old);
-        _history[url] = new HistoryEntry(url, string.IsNullOrWhiteSpace(title) ? (old?.Title ?? "") : title, (old?.Visits ?? 0) + 1, DateTime.UtcNow);
-        _historyDirty = true;
+        var map = HistoryFor(profileId);
+        map.TryGetValue(url, out var old);
+        map[url] = new HistoryEntry(url, string.IsNullOrWhiteSpace(title) ? (old?.Title ?? "") : title, (old?.Visits ?? 0) + 1, DateTime.UtcNow);
+        _historyDirtyProfiles.Add(profileId);
     }
 
     private void FlushHistory()
     {
-        if (!_historyDirty) return;
-        _historyDirty = false;
-        try { LibraryStore.SaveHistory(_history.Values.OrderByDescending(h => h.LastVisit).Take(50000).ToList()); }
-        catch (IOException) { _historyDirty = true; }
+        foreach (var id in _historyDirtyProfiles.ToList())
+        {
+            try
+            {
+                LibraryStore.SaveHistory(id, HistoryFor(id).Values.OrderByDescending(h => h.LastVisit).Take(50000).ToList());
+                _historyDirtyProfiles.Remove(id);
+            }
+            catch (IOException) { /* retry on the next tick */ }
+        }
     }
 
     private void MarkDirty() => _dirty = true;
@@ -197,7 +221,7 @@ public sealed partial class MainWindow : Window
         core.NavigationCompleted += (_, e) =>
         {
             if (tab == _current) LoadBar.Visibility = Visibility.Collapsed;
-            if (e.IsSuccess) RecordVisit(core.Source, core.DocumentTitle);
+            if (e.IsSuccess) RecordVisit(tab.ProfileId, core.Source, core.DocumentTitle);
         };
         core.FaviconChanged += (_, _) => { tab.FaviconUrl = string.IsNullOrEmpty(core.FaviconUri) ? null : core.FaviconUri; MarkDirty(); };
         core.NewWindowRequested += (_, e) =>
@@ -229,7 +253,16 @@ public sealed partial class MainWindow : Window
 
     private void List_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (_syncing || ((ListViewBase)sender).SelectedItem is not TabItem tab || tab == _current) return;
+        if (_syncing) return;
+        var selected = ((ListViewBase)sender).SelectedItem;
+        if (selected is FolderRow fr)
+        {
+            if (!_space.CollapsedFolders.Remove(fr.Name)) _space.CollapsedFolders.Add(fr.Name);
+            MarkDirty();
+            RebuildPinnedView();
+            return;
+        }
+        if (selected is not TabItem tab || tab == _current) return;
         _ = SelectTabAsync(tab);
     }
 

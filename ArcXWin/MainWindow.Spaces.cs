@@ -16,8 +16,8 @@ public sealed partial class MainWindow
         WireSpace(s);
         _space = s;
         FavGrid.ItemsSource = s.Favorites;
-        PinnedList.ItemsSource = s.Pinned;
         TabList.ItemsSource = s.Tabs;
+        RebuildPinnedView();
         SpaceIcon.Text = s.Icon;
         SpaceName.Text = s.Name;
         Sidebar.Background = Ui.SpaceWash(s.ColorHex);
@@ -30,7 +30,7 @@ public sealed partial class MainWindow
     private void WireSpace(Space s)
     {
         if (!_wired.Add(s)) return;
-        NotifyCollectionChangedEventHandler h = (_, _) => { if (s == _space) UpdateSectionVisibility(); MarkDirty(); };
+        NotifyCollectionChangedEventHandler h = (_, _) => { if (s == _space) { UpdateSectionVisibility(); RebuildPinnedView(); } MarkDirty(); };
         s.Favorites.CollectionChanged += h;
         s.Pinned.CollectionChanged += h;
         s.Tabs.CollectionChanged += h;
@@ -40,7 +40,6 @@ public sealed partial class MainWindow
     {
         FavGrid.Visibility = _space.Favorites.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         PinnedList.Visibility = _space.Pinned.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        Divider.Visibility = _space.Pinned.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     // ---- space bar and menus ---------------------------------------------------------------------------
@@ -61,6 +60,19 @@ public sealed partial class MainWindow
             };
             ToolTipService.SetToolTip(b, $"{s.Name}  (Alt+{_spaces.IndexOf(s) + 1})");
             b.Click += (_, _) => { if (space != _space) _ = ActivateSpaceAsync(space); };
+            // Drop a tab on a space icon to move it there.
+            b.AllowDrop = true;
+            b.DragOver += (_, ev) => ev.AcceptedOperation = _dragTab is not null && space != _space ? Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move : Windows.ApplicationModel.DataTransfer.DataPackageOperation.None;
+            b.DragEnter += (_, _) => { if (_dragTab is not null && space != _space) b.Background = Ui.Brush(space.ColorHex, 110); };
+            b.DragLeave += (_, _) => b.Background = space == _space ? Ui.Brush(space.ColorHex, 70) : new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
+            b.Drop += async (_, ev) =>
+            {
+                ev.Handled = true;
+                var moving = _dragTab;
+                _dragTab = null;
+                b.Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
+                if (moving is not null && space != _space) await MoveTabToSpace(moving, space);
+            };
             var menu = new MenuFlyout();
             var settings = new MenuFlyoutItem { Text = "Space Settings..." };
             settings.Click += async (_, _) => { if (await ShowSpaceDialogAsync(space)) await ActivateSpaceAsync(_space); };
@@ -266,7 +278,11 @@ public sealed partial class MainWindow
         var box = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, ItemsSource = others.Select(s => $"{s.Icon}  {s.Name}").ToList(), SelectedIndex = 0 };
         var d = new ContentDialog { XamlRoot = Root.XamlRoot, Title = "Move to space", Content = box, PrimaryButtonText = "Move", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Primary };
         if (await d.ShowAsync() != ContentDialogResult.Primary || box.SelectedIndex < 0) return;
-        var to = others[box.SelectedIndex];
+        await MoveTabToSpace(t, others[box.SelectedIndex]);
+    }
+
+    private async Task MoveTabToSpace(TabItem t, Space to)
+    {
         var wasCurrent = t == _current;
         Detach(t);
         t.IsPinned = false; t.PinnedUrl = null;

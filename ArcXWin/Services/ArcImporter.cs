@@ -4,7 +4,7 @@ using ArcXWin.Models;
 
 namespace ArcXWin.Services;
 
-public sealed record ParsedArcTab(string Title, string Url);
+public sealed record ParsedArcTab(string Title, string Url, string? Folder = null);
 public sealed record ParsedArcSpace(string Id, string Name, string? ColorHex, string? Icon, List<ParsedArcTab> Pinned, List<ParsedArcTab> Unpinned);
 
 public sealed class ParsedArcSidebar
@@ -69,7 +69,7 @@ public sealed class ArcSidebarParser
             if (item["data"]?["itemContainer"]?["containerType"]?["topApps"] is null) continue;
             _visited.Add(id);
             var favs = new List<ParsedArcTab>();
-            foreach (var child in Children(item)) Collect(child, 0, favs);
+            foreach (var child in Children(item)) Collect(child, 0, favs, new());
             _result.Favorites.AddRange(favs);
         }
 
@@ -92,14 +92,14 @@ public sealed class ArcSidebarParser
             {
                 if (!_items.TryGetValue(cid, out var container)) { _result.Warnings.Add($"Space \"{name}\" references a missing pinned container."); continue; }
                 _visited.Add(cid);
-                foreach (var child in Children(container)) Collect(child, 0, pinned);
+                foreach (var child in Children(container)) Collect(child, 0, pinned, new());
             }
             var unpinned = new List<ParsedArcTab>();
             foreach (var cid in unpinnedIds)
             {
                 if (!_items.TryGetValue(cid, out var container)) continue;
                 _visited.Add(cid);
-                foreach (var child in Children(container)) Collect(child, 0, unpinned);
+                foreach (var child in Children(container)) Collect(child, 0, unpinned, new());
             }
 
             var custom = raw["customInfo"] as JsonObject;
@@ -107,7 +107,7 @@ public sealed class ArcSidebarParser
         }
     }
 
-    private void Collect(string id, int depth, List<ParsedArcTab> output)
+    private void Collect(string id, int depth, List<ParsedArcTab> output, List<string> path)
     {
         if (depth >= 40 || !_visited.Add(id) || !_items.TryGetValue(id, out var item)) return;
         var data = item["data"] as JsonObject ?? new JsonObject();
@@ -121,16 +121,22 @@ public sealed class ArcSidebarParser
                 return;
             }
             var title = NonEmpty(item["title"]?.GetValueOrDefault()) ?? NonEmpty(tab["savedTitle"]?.GetValueOrDefault()) ?? (u.Host.Length > 0 ? u.Host : url);
-            output.Add(new ParsedArcTab(title, url));
+            output.Add(new ParsedArcTab(title, url, path.Count > 0 ? string.Join(" / ", path) : null));
         }
-        else if (data["list"] is not null || data["itemContainer"] is not null)
+        else if (data["list"] is not null)
         {
-            foreach (var c in Children(item)) Collect(c, depth + 1, output);     // folders are flattened
+            var name = NonEmpty(item["title"]?.GetValueOrDefault()) ?? "Folder";
+            var inner = new List<string>(path) { name };
+            foreach (var c in Children(item)) Collect(c, depth + 1, output, inner);
+        }
+        else if (data["itemContainer"] is not null)
+        {
+            foreach (var c in Children(item)) Collect(c, depth + 1, output, path);
         }
         else if (data["splitView"] is not null)
         {
             Skip("Split views (their tabs were imported individually)");
-            foreach (var c in Children(item)) Collect(c, depth + 1, output);
+            foreach (var c in Children(item)) Collect(c, depth + 1, output, path);
         }
         else
         {

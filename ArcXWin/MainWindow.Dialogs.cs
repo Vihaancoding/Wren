@@ -95,7 +95,7 @@ public sealed partial class MainWindow
         };
         if (await dialog.ShowAsync() != ContentDialogResult.Primary || picker.SelectedItem is not ChromiumImporter.SourceProfile profile) return;
 
-        var result = await Task.Run(() => ChromiumImporter.Import(profile, bm.IsChecked == true, hist.IsChecked == true, pw.IsChecked == true));
+        var result = await Task.Run(() => ChromiumImporter.Import(profile, bm.IsChecked == true, hist.IsChecked == true, pw.IsChecked == true, _space.ProfileId, _space.ProfileId == _profiles[0].Id));
         FlushHistory();
         LoadLibrary();
         var text = $"Imported {result.Bookmarks:N0} bookmarks, {result.History:N0} history entries and {result.Passwords:N0} passwords from {profile}.";

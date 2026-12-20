@@ -29,6 +29,8 @@ public sealed class Space : INotifyPropertyChanged
     public string Icon { get => _icon; set => Set(ref _icon, value); }
     public Guid ProfileId { get; set; }
     public Guid? SelectedTabId { get; set; }
+    /// <summary>Pinned folders the user collapsed in the sidebar.</summary>
+    public HashSet<string> CollapsedFolders { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     public ObservableCollection<TabItem> Favorites { get; } = new();
     public ObservableCollection<TabItem> Pinned { get; } = new();
@@ -47,10 +49,10 @@ public sealed class Space : INotifyPropertyChanged
 
 // ---- saved form -----------------------------------------------------------------------------------
 
-public sealed record TabRecord(Guid Id, string Url, string Title, string? CustomTitle, string? PinnedUrl, string? FaviconUrl, DateTime LastActive);
+public sealed record TabRecord(Guid Id, string Url, string Title, string? CustomTitle, string? PinnedUrl, string? FaviconUrl, DateTime LastActive, string? Folder = null);
 
 public sealed record SpaceRecord(Guid Id, string Name, string ColorHex, string Icon, Guid ProfileId,
-    List<TabRecord> Favorites, List<TabRecord> Pinned, List<TabRecord> Tabs, Guid? SelectedTabId);
+    List<TabRecord> Favorites, List<TabRecord> Pinned, List<TabRecord> Tabs, Guid? SelectedTabId, List<string>? CollapsedFolders = null);
 
 public sealed record WorkspaceRecord(List<Profile> Profiles, List<SpaceRecord> Spaces, Guid? CurrentSpaceId);
 

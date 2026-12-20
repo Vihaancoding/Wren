@@ -46,7 +46,7 @@ public static class ChromiumImporter
         return found;
     }
 
-    public static ImportResult Import(SourceProfile p, bool bookmarks, bool history, bool passwords = false)
+    public static ImportResult Import(SourceProfile p, bool bookmarks, bool history, bool passwords, Guid historyProfile, bool adoptLegacy)
     {
         int nb = 0, nh = 0, np = 0, skipped = 0;
         var warnings = new List<string>();
@@ -73,7 +73,7 @@ public static class ChromiumImporter
             {
                 var entries = ReadHistory(Path.Combine(p.Folder, "History"));
                 nh = entries.Count;
-                LibraryStore.SaveHistory(LibraryStore.MergeHistory(LibraryStore.LoadHistory(), entries));
+                LibraryStore.SaveHistory(historyProfile, LibraryStore.MergeHistory(LibraryStore.LoadHistory(historyProfile, adoptLegacy), entries));
             }
             catch (Exception e) when (e is IOException or SqliteException or UnauthorizedAccessException)
             { warnings.Add($"History could not be read ({e.Message}). Close {p.Browser} and try again."); }

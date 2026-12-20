@@ -6,11 +6,12 @@
   <Grid x:Name="Root">
     <Grid.Resources>
       <DataTemplate x:Key="TabRow" x:DataType="m:TabItem">
-        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Padding="2,5" Background="Transparent">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Padding="2,5" Margin="{x:Bind Indent, Mode=OneWay}" Background="Transparent">
           <Grid.ContextFlyout>
             <MenuFlyout>
               <MenuFlyoutItem Text="Pin / Unpin" Click="TogglePin_Click" Tag="{x:Bind}" />
               <MenuFlyoutItem Text="Add / Remove Favorite" Click="ToggleFavorite_Click" Tag="{x:Bind}" />
+              <MenuFlyoutItem Text="Move to Folder..." Click="MoveToFolder_Click" Tag="{x:Bind}" />
               <MenuFlyoutItem Text="Rename Tab..." Click="Rename_Click" Tag="{x:Bind}" />
               <MenuFlyoutItem Text="Back to Pinned URL" Click="BackToPinned_Click" Tag="{x:Bind}" />
               <MenuFlyoutItem Text="Set Pinned URL to This Page" Click="SetPinnedUrl_Click" Tag="{x:Bind}" />
@@ -28,6 +29,20 @@
           <TextBlock Grid.Column="1" Text="{x:Bind DisplayTitle, Mode=OneWay}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
           <Button Grid.Column="2" Click="CloseTab_Click" Tag="{x:Bind}" Padding="4" Content="&#xE711;"
                   FontFamily="Segoe Fluent Icons" FontSize="10" Background="Transparent" BorderThickness="0" />
+        </Grid>
+      </DataTemplate>
+      <DataTemplate x:Key="FolderRowTemplate" x:DataType="m:FolderRow">
+        <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8" Padding="2,5" Background="Transparent">
+          <Grid.ContextFlyout>
+            <MenuFlyout>
+              <MenuFlyoutItem Text="Rename Folder..." Click="RenameFolder_Click" Tag="{x:Bind}" />
+              <MenuFlyoutItem Text="Ungroup Tabs" Click="Ungroup_Click" Tag="{x:Bind}" />
+            </MenuFlyout>
+          </Grid.ContextFlyout>
+          <FontIcon Glyph="{x:Bind Chevron}" FontSize="10" />
+          <FontIcon Grid.Column="1" Glyph="&#xE8B7;" FontSize="14" />
+          <TextBlock Grid.Column="2" Text="{x:Bind Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="3" Text="{x:Bind Count}" Opacity="0.5" FontSize="12" VerticalAlignment="Center" />
         </Grid>
       </DataTemplate>
       <DataTemplate x:Key="FavTile" x:DataType="m:TabItem">
@@ -83,7 +98,8 @@
       </Button>
 
       <GridView x:Name="FavGrid" Grid.Row="2" SelectionMode="Single" ItemTemplate="{StaticResource FavTile}"
-                SelectionChanged="List_SelectionChanged" Visibility="Collapsed" IsItemClickEnabled="True" ItemClick="Fav_ItemClick">
+                SelectionChanged="List_SelectionChanged" Visibility="Collapsed" IsItemClickEnabled="True" ItemClick="Fav_ItemClick"
+                Background="Transparent" CanDragItems="True" AllowDrop="True" DragItemsStarting="DragStart" DragItemsCompleted="DragDone" DragOver="Drag_Over" Drop="List_Drop">
         <GridView.ItemsPanel>
           <ItemsPanelTemplate><ItemsWrapGrid Orientation="Horizontal" MaximumRowsOrColumns="2" /></ItemsPanelTemplate>
         </GridView.ItemsPanel>
@@ -97,16 +113,21 @@
 
       <ScrollViewer Grid.Row="4" VerticalScrollBarVisibility="Auto">
         <StackPanel Spacing="4">
-          <ListView x:Name="PinnedList" SelectionMode="Single" ItemTemplate="{StaticResource TabRow}"
-                    SelectionChanged="List_SelectionChanged" ScrollViewer.VerticalScrollMode="Disabled" />
-          <Border x:Name="Divider" Height="1" Margin="4,2" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+          <ListView x:Name="PinnedList" SelectionMode="Single" Background="Transparent"
+                    SelectionChanged="List_SelectionChanged" ScrollViewer.VerticalScrollMode="Disabled"
+                    CanDragItems="True" AllowDrop="True" DragItemsStarting="DragStart" DragItemsCompleted="DragDone" DragOver="Drag_Over" Drop="List_Drop" />
+          <!-- Drop a tab on the divider to pin it. -->
+          <Grid x:Name="Divider" Height="16" Background="Transparent" AllowDrop="True" DragOver="Drag_Over" Drop="Divider_Drop">
+            <Border Height="1" Margin="4,0" VerticalAlignment="Center" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+          </Grid>
           <Grid ColumnDefinitions="*,Auto,Auto" Padding="4,0">
             <TextBlock Text="Today" Opacity="0.55" FontSize="12" VerticalAlignment="Center" />
             <Button Grid.Column="1" Content="Tidy" Click="Tidy_Click" Background="Transparent" BorderThickness="0" FontSize="12" Padding="6,2" ToolTipService.ToolTip="Archive tabs unused for a while" />
             <Button Grid.Column="2" Content="Clear" Click="Clear_Click" Background="Transparent" BorderThickness="0" FontSize="12" Padding="6,2" ToolTipService.ToolTip="Archive all tabs below the divider" />
           </Grid>
-          <ListView x:Name="TabList" SelectionMode="Single" ItemTemplate="{StaticResource TabRow}"
-                    SelectionChanged="List_SelectionChanged" ScrollViewer.VerticalScrollMode="Disabled" />
+          <ListView x:Name="TabList" SelectionMode="Single" ItemTemplate="{StaticResource TabRow}" MinHeight="140" Background="Transparent"
+                    SelectionChanged="List_SelectionChanged" ScrollViewer.VerticalScrollMode="Disabled"
+                    CanDragItems="True" AllowDrop="True" DragItemsStarting="DragStart" DragItemsCompleted="DragDone" DragOver="Drag_Over" Drop="List_Drop" />
         </StackPanel>
       </ScrollViewer>
 

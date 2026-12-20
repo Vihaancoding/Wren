@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
@@ -19,6 +20,7 @@ public sealed class TabItem : INotifyPropertyChanged
     private string? _pinnedUrl;
     private string? _faviconUrl;
     private ImageSource? _favicon;
+    private string? _folder;
 
     public Guid Id { get; init; } = Guid.NewGuid();
     public Guid ProfileId { get; set; }
@@ -35,8 +37,13 @@ public sealed class TabItem : INotifyPropertyChanged
     public bool IsPinned
     {
         get => _isPinned;
-        set { if (Set(ref _isPinned, value)) { if (!value) PinnedUrl = null; OnChanged(nameof(DisplayTitle)); } }
+        set { if (Set(ref _isPinned, value)) { if (!value) { PinnedUrl = null; Folder = null; } OnChanged(nameof(DisplayTitle)); } }
     }
+
+    /// <summary>Name of the pinned folder this tab sits in (pinned tabs only).</summary>
+    public string? Folder { get => _folder; set { if (Set(ref _folder, string.IsNullOrWhiteSpace(value) ? null : value)) OnChanged(nameof(Indent)); } }
+
+    public Thickness Indent => IsPinned && !string.IsNullOrEmpty(Folder) ? new Thickness(18, 0, 0, 0) : new Thickness(0);
 
     public string DisplayTitle
     {

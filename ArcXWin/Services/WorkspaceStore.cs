@@ -25,6 +25,7 @@ public static class WorkspaceStore
             foreach (var r in rec.Spaces)
             {
                 var s = new Space { Id = r.Id, Name = r.Name, ColorHex = r.ColorHex, Icon = r.Icon, ProfileId = r.ProfileId, SelectedTabId = r.SelectedTabId };
+                foreach (var f in r.CollapsedFolders ?? new()) s.CollapsedFolders.Add(f);
                 Fill(s.Favorites, r.Favorites, s.ProfileId, true);
                 Fill(s.Pinned, r.Pinned, s.ProfileId, true);
                 Fill(s.Tabs, r.Tabs, s.ProfileId, false);
@@ -45,12 +46,12 @@ public static class WorkspaceStore
             into.Add(new TabItem
             {
                 Id = t.Id, Url = t.Url, Title = t.Title, CustomTitle = t.CustomTitle, PinnedUrl = t.PinnedUrl,
-                FaviconUrl = t.FaviconUrl, LastActive = t.LastActive, ProfileId = profileId, IsPinned = pinned
+                FaviconUrl = t.FaviconUrl, LastActive = t.LastActive, ProfileId = profileId, IsPinned = pinned, Folder = pinned ? t.Folder : null
             });
     }
 
     private static List<TabRecord> Rec(IEnumerable<TabItem> tabs) =>
-        tabs.Select(t => new TabRecord(t.Id, t.Url, t.Title, t.CustomTitle, t.PinnedUrl, t.FaviconUrl, t.LastActive)).ToList();
+        tabs.Select(t => new TabRecord(t.Id, t.Url, t.Title, t.CustomTitle, t.PinnedUrl, t.FaviconUrl, t.LastActive, t.Folder)).ToList();
 
     public static void Save(IEnumerable<Profile> profiles, IEnumerable<Space> spaces, Space? current)
     {
@@ -58,7 +59,7 @@ public static class WorkspaceStore
         {
             Directory.CreateDirectory(SessionStore.DataFolder);
             var rec = new WorkspaceRecord(profiles.ToList(),
-                spaces.Select(s => new SpaceRecord(s.Id, s.Name, s.ColorHex, s.Icon, s.ProfileId, Rec(s.Favorites), Rec(s.Pinned), Rec(s.Tabs), s.SelectedTabId)).ToList(),
+                spaces.Select(s => new SpaceRecord(s.Id, s.Name, s.ColorHex, s.Icon, s.ProfileId, Rec(s.Favorites), Rec(s.Pinned), Rec(s.Tabs), s.SelectedTabId, s.CollapsedFolders.ToList())).ToList(),
                 current?.Id);
             var tmp = WorkspacePath + ".tmp";
             File.WriteAllText(tmp, JsonSerializer.Serialize(rec));

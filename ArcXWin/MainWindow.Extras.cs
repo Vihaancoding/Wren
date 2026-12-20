@@ -191,7 +191,7 @@ public sealed partial class MainWindow
             first ??= space;
             foreach (var t in ps.Pinned.Where(t => existing.Add(t.Url)))
             {
-                space.Pinned.Add(new TabItem { Url = t.Url, Title = t.Title, IsPinned = true, PinnedUrl = t.Url, ProfileId = space.ProfileId });
+                space.Pinned.Add(new TabItem { Url = t.Url, Title = t.Title, IsPinned = true, PinnedUrl = t.Url, Folder = t.Folder, ProfileId = space.ProfileId });
                 tabs++;
             }
             foreach (var t in ps.Unpinned.Where(t => existing.Add(t.Url)))
@@ -213,7 +213,7 @@ public sealed partial class MainWindow
         var text = $"Imported {spacesAdded} new space(s), {tabs} tabs and {favs} favorites.";
         if (parsed.Skipped.Count > 0) text += "\n\nSkipped:\n" + string.Join("\n", parsed.Skipped.Select(kv => $"  {kv.Value} x {kv.Key}"));
         if (parsed.Warnings.Count > 0) text += "\n\n" + string.Join("\n", parsed.Warnings);
-        text += "\n\nFolders were flattened and all spaces use your first profile. For bookmarks and history, use Import from another browser.";
+        text += "\n\nPinned folders were kept, unpinned folders flattened, and all spaces use your first profile. For bookmarks and history, use Import from another browser.";
         await ShowMessageAsync("Arc import finished", text);
     }
 
