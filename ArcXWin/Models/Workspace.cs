@@ -17,7 +17,7 @@ public sealed class Profile
 public sealed class Space : INotifyPropertyChanged
 {
     public static readonly string[] Palette = { "#7C5CFF", "#FF5C8A", "#FF8A3D", "#F5C542", "#3DD68C", "#2EB8E6", "#5C7CFF", "#8E8E93" };
-    public static readonly string[] Icons = { "sparkles", "leaf.fill", "flame.fill", "bolt.fill", "moon.stars.fill", "paintpalette.fill", "cup.and.saucer.fill", "mountain.2.fill", "atom", "tortoise.fill", "hare.fill", "drop.fill" }
+    public static readonly string[] Icons = { "sparkles", "leaf.fill", "flame.fill", "bolt.fill", "moon.stars.fill", "paintpalette.fill", "cup.and.saucer.fill", "mountain.2.fill", "atom", "tortoise.fill", "hare.fill", "drop.fill" };
     public static readonly string[] LegacyEmoji = { "✨", "🍃", "🔥", "⚡", "🌙", "🎨", "☕", "⛰️", "⚛️", "🐢", "🐇", "💧" };
 
     private string _name = "Space";
