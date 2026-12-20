@@ -29,3 +29,31 @@ jobs:
         with:
           name: ArcX-Windows-${{ matrix.platform }}
           path: out/${{ matrix.platform }}
+
+  # Publishes the two zips on the repo's Releases page (public, no GitHub login needed to download).
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/m14/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dl
+      - name: Zip
+        run: |
+          mkdir release
+          for d in dl/ArcX-Windows-*; do
+            n=$(basename "$d")
+            (cd "$d" && zip -qr "../../release/$n.zip" .)
+          done
+          ls -lh release
+      - name: Publish rolling release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete windows-latest --repo "$GITHUB_REPOSITORY" --cleanup-tag -y || true
+          gh release create windows-latest release/*.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "ArcX for Windows (latest build)" \
+            --notes "Unzip and run ArcX.exe. x64 is for most PCs; ARM64 is for Snapdragon / Copilot+ PCs. Unsigned: Windows SmartScreen may ask you to choose More info, then Run anyway. Built from commit $GITHUB_SHA."

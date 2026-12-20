@@ -30,7 +30,7 @@ Arc-cookie/password import. Passkeys use WebView2's own Windows Hello support. W
 
 ## Run it
 
-Download the `ArcX-Windows-x64` (or `ARM64`) artifact from the latest `ArcX Windows build` run, unzip, run `ArcX.exe`.
+Download `ArcX-Windows-x64.zip` (or `ARM64`) from the repo's **Releases** page (the `windows-latest` release), unzip, run `ArcX.exe`.
 It is self-contained and needs only the Edge WebView2 Runtime (already on Windows 11).
 
 ## Build
