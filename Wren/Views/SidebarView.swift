@@ -815,14 +815,30 @@ private struct SpaceTabList: View {
     @EnvironmentObject private var state: BrowserState
     @ObservedObject var space: Space
     @Namespace private var rows
-    @State private var collapsedFolders: Set<String> = []
+    /// Folders the user closed. Remembered per Space, so they stay closed after switching Spaces
+    /// or relaunching instead of opening again every time.
+    @State private var collapsedFolders: Set<String>
     @State private var pinnedTargeted = false
     @State private var todayTargeted = false
     @State private var listTargeted = false
 
+    init(space: Space) {
+        _space = ObservedObject(wrappedValue: space)
+        _collapsedFolders = State(initialValue: Self.savedCollapsedFolders(for: space))
+    }
+
+    private static func collapsedKey(for space: Space) -> String { "collapsedFolders.\(space.id.uuidString)" }
+
+    private static func savedCollapsedFolders(for space: Space) -> Set<String> {
+        Set(BrowserState.preferences.stringArray(forKey: collapsedKey(for: space)) ?? [])
+    }
+
     var body: some View {
         ScrollViewReader { proxy in
             tabList
+                .onChange(of: collapsedFolders) { _, folders in
+                    BrowserState.preferences.set(Array(folders).sorted(), forKey: Self.collapsedKey(for: space))
+                }
                 .onChange(of: state.iconPickerTabID) { _, id in
                     revealRow(id, proxy: proxy)
                 }

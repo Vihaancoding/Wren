@@ -291,6 +291,23 @@ final class WebViewController: NSObject, WKNavigationDelegate, WKUIDelegate {
             if tab.isPinned, let url = webView.url { tab.pinnedURL = url }
         }
         state?.applySiteZoom(to: tab, webView: webView)
+        Self.configureMagnification(for: webView)
+    }
+
+    /// Google Docs, Sheets and Slides draw their pages onto a canvas and handle pinch and ⌃-scroll
+    /// zoom themselves. WebKit's own pinch magnification on top of that scales the already-drawn
+    /// bitmap, which is what makes them look blurry. So it is off there (and reset to 100%).
+    static func configureMagnification(for webView: WKWebView) {
+        let allows = !isCanvasEditor(webView.url)
+        if webView.allowsMagnification != allows { webView.allowsMagnification = allows }
+        if !allows, webView.magnification != 1 { webView.magnification = 1 }
+    }
+
+    nonisolated static func isCanvasEditor(_ url: URL?) -> Bool {
+        guard let url, let host = url.host?.lowercased(),
+              host == "docs.google.com" || host.hasSuffix(".docs.google.com") else { return false }
+        let path = url.path.lowercased()
+        return ["/document", "/spreadsheets", "/presentation", "/drawings", "/forms"].contains { path.hasPrefix($0) }
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
@@ -298,6 +315,7 @@ final class WebViewController: NSObject, WKNavigationDelegate, WKUIDelegate {
         sync(webView)
         guard let tab, let state, tab.webView === webView else { return }
         tab.showSnapshotOverlay = false
+        Self.configureMagnification(for: webView)
 
         if let url = webView.url, let scheme = url.scheme, scheme == "http" || scheme == "https" {
             state.recordHistory(url: url, title: webView.title ?? "", in: tab)
