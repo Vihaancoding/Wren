@@ -1,0 +1,98 @@
+name: Wren nightly maintenance
+
+# One small, reviewed fix a night: Claude picks one stability bug or small improvement in Wren,
+# fixes it on a new branch, checks the app still builds, and opens a PR into the Wren branch.
+# Scheduled workflows run from the default branch, so this file lives on main and checks out
+# the Wren branch below.
+
+on:
+  schedule:
+    - cron: "30 21 * * *"   # 21:30 UTC = 03:00 IST
+  workflow_dispatch:
+
+concurrency:
+  group: wren-maintenance
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: read
+  id-token: write
+
+env:
+  WREN_BRANCH: m14/eager-thompson-kl8pww
+  FIX_PREFIX: wren-maintenance/
+
+jobs:
+  maintain:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - name: Skip if an earlier run's PR is still open
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          open=$(gh api "repos/${{ github.repository }}/pulls?state=open&base=${WREN_BRANCH}&per_page=100" \
+            --jq "[.[] | select(.head.ref | startswith(\"${FIX_PREFIX}\"))] | length")
+          echo "Open maintenance PRs: $open"
+          if [ "$open" -gt 0 ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipping: a PR from an earlier maintenance run is still open."
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v6
+        if: steps.gate.outputs.skip == 'false'
+        with:
+          ref: ${{ env.WREN_BRANCH }}
+          fetch-depth: 0
+
+      - name: Set up Xcode and XcodeGen
+        if: steps.gate.outputs.skip == 'false'
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          brew install xcodegen
+          git config user.name "claude[bot]"
+          git config user.email "claude[bot]@users.noreply.github.com"
+
+      - name: Fix one thing in Wren
+        if: steps.gate.outputs.skip == 'false'
+        uses: anthropics/claude-code-action@v1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          claude_args: |
+            --model claude-sonnet-5-5
+            --max-turns 40
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(xcodegen generate),Bash(xcodebuild:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git switch -c wren-maintenance/:*),Bash(git add:*),Bash(git commit:*),Bash(git push -u origin wren-maintenance/:*),Bash(gh pr create --base m14/eager-thompson-kl8pww:*)"
+          prompt: |
+            You maintain Wren, a native macOS browser (SwiftUI + WebKit, XcodeGen project in project.yml).
+            The checkout is on branch m14/eager-thompson-kl8pww. Do exactly this, once:
+
+            1. Pick ONE stability bug or small improvement in the Wren/ sources: a crash risk (force
+               unwrap, out-of-range index, unchecked cast), a leak or retain cycle, a WebKit delegate
+               bug (missing decisionHandler call, wrong thread), or a small UI glitch. Prefer the
+               smallest fix with the clearest real-world failure. Don't refactor, rename, reformat or
+               touch tests unless the fix needs a test. Read the code to confirm the bug is real
+               before changing anything.
+            2. Create a branch: git switch -c wren-maintenance/<short-kebab-description>
+            3. Make the fix.
+            4. Check it still builds:
+               xcodegen generate
+               xcodebuild -project Wren.xcodeproj -scheme Wren -configuration Debug -destination 'platform=macOS,arch=arm64' build
+               If the build fails, fix it. If you can't get it building, stop: don't push or open a PR.
+            5. Commit, then push with: git push -u origin wren-maintenance/<same-name>
+            6. Open the PR with: gh pr create --base m14/eager-thompson-kl8pww --title "<short title>" --body "<body>"
+               The body has three short parts: "Before:" (what goes wrong, and where, as file:line),
+               "After:" (what the fix changes), and "Checked:" (that xcodebuild succeeded; say plainly
+               that nothing was run or tested by hand).
+
+            Rules: never push to m14/eager-thompson-kl8pww or main, never force-push, open at most one
+            PR, and change only what the one fix needs. If you find nothing worth fixing, say so and
+            stop without a PR.
