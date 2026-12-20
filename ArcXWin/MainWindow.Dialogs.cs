@@ -117,7 +117,7 @@ public sealed partial class MainWindow
             var pkg = new Windows.ApplicationModel.DataTransfer.DataPackage();
             pkg.SetText(logins[list.SelectedIndex].Password);
             Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(pkg);
-            var timer = DispatcherQueue.GetForCurrentThread().CreateTimer();
+            var timer = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread().CreateTimer();
             timer.Interval = TimeSpan.FromSeconds(30);
             timer.IsRepeating = false;
             timer.Tick += (_, _) => Windows.ApplicationModel.DataTransfer.Clipboard.Clear();
