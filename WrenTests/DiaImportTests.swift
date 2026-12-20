@@ -72,10 +72,12 @@ final class DiaImportTests: XCTestCase {
         try Data("{}".utf8).write(to: profile.appendingPathComponent("Bookmarks"))
 
         // The Dia folder, its User Data folder, the folder above Dia, and the profile itself.
-        for folder in [root.appendingPathComponent("Dia"),
-                       root.appendingPathComponent("Dia/User Data"),
-                       root,
-                       profile] {
+        let base: URL = root
+        let folders: [URL] = [base.appendingPathComponent("Dia"),
+                              base.appendingPathComponent("Dia/User Data"),
+                              base,
+                              profile]
+        for folder in folders {
             guard case .success(let profiles) = DiaImporter.inspect(folder: folder) else {
                 return XCTFail("Expected \(folder.path) to be accepted")
             }
