@@ -238,7 +238,7 @@ public sealed partial class MainWindow
         WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(this));
         var file = await picker.PickSaveFileAsync();
         if (file is null) return;
-        var ok = await core.PrintToPdfAsync(file.Path);
+        var ok = await core.PrintToPdfAsync(file.Path, core.Environment.CreatePrintSettings());
         if (!ok) await ShowMessageAsync("Export as PDF", "The page couldn't be exported.");
     }
 }

@@ -179,7 +179,7 @@ public sealed partial class MainWindow : Window
             MarkDirty();
         };
         core.HistoryChanged += (_, _) => { if (tab == _current) UpdateNav(); };
-        core.NavigationStarting += (_, e) =>
+        core.NavigationStarting += (sender, e) =>
         {
             // Like the Mac app: a link from a pinned tab or favorite to another site opens in Peek.
             if (e.IsUserInitiated && !e.IsRedirected && tab != _peekTab
