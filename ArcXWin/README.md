@@ -1,38 +1,39 @@
-# ArcX for Windows (scaffold)
+# ArcX for Windows
 
 WinUI 3 (C#) shell around **WebView2**, the Edge/Chromium engine that ships with Windows 11.
-No browser is bundled: every tab shares the system's WebView2 runtime and one browser process group.
+No browser is bundled: tabs share the system WebView2 runtime. Each profile has its own browser
+process group and data folder.
 
-What's in:
-* Arc-style sidebar: nav row, URL pill, one tab list with pinned tabs on top, new tab button
-* One `WebView2` environment for all tabs; only the selected tab's view is in the visual tree
-* Background tabs: `MemoryUsageTargetLevel.Low` + `TrySuspendAsync()`; after 5 idle minutes the
-  WebView2 is closed entirely (tab keeps URL/title and is recreated on click)
-* Session saved to `%LocalAppData%\ArcX\session.json` and restored lazily
-* Ctrl+T / Ctrl+W / Ctrl+L / Ctrl+R
+## Ported from the macOS app
 
-Import: bookmarks, history and (optionally) passwords from Chrome, Edge, Brave, Vivaldi and Chromium (read-only;
-cookies are not imported; Chrome 127+ app-bound "v20" passwords can only come in via CSV). Passwords are stored DPAPI-encrypted per Windows user (passwords.bin). Bookmarks: Ctrl+D or the star stars a page; the library button opens them.
+* **Spaces and profiles.** Each space has its own color, icon, favorites grid, pinned tabs and tabs, and uses one profile
+  (separate cookies, logins and site storage). Switch with the space bar or Alt+1..9; create, edit and delete spaces; the sidebar
+  is washed in the space's color. Settings lists, renames and deletes profiles.
+* **Sidebar.** Nav row, URL pill (opens the command bar), 2-column favorites, pinned tabs above a divider, Today tabs with Tidy and Clear, tab context menu
+  (pin, favorite, rename, back to pinned URL, set pinned URL, duplicate, copy link, split view, move to space, close others).
+* **Command bar** (Ctrl+T / Ctrl+L / Ctrl+K): Suggestions, Tabs (all spaces), Spaces, Bookmarks, History and Commands; `>archive` lists the archive.
+* **Start page**: greeting, one search field, space chips, pinned tiles, recent sites.
+* **Search engine**: Google by default; DuckDuckGo, Bing, Ecosia in Settings. Same URL-vs-search rules as the Mac `URLParser`.
+* **Archive**: closed, tidied, cleared and unused tabs (12 h by default) are archived and restorable; Ctrl+Shift+T reopens the last closed tab.
+* **Tab sleeping**: background tabs drop to low memory and suspend; after N minutes (default 10) the WebView2 is closed. Tabs playing audio never sleep.
+* **Peek**: Shift-click a link, or click a link from a pinned tab or favorite to another site. Esc closes it; the expand button keeps it as a tab.
+* **Split view** (Ctrl+Shift+=), **content blocking** (same ~80 ad/tracker domains, per-site exceptions via the command bar),
+  **passwords** (save prompt, autofill, DPAPI-encrypted store), fullscreen video, Export as PDF.
+* **Import**: bookmarks, history and passwords from Chrome, Edge, Brave, Vivaldi and Chromium; Arc's `StorableSidebar.json` (spaces, pinned, tabs, favorites); passwords CSV.
 
-Not yet ported from the macOS app: Spaces, profiles, split view, command bar, content blocking,
-autofill and save-password prompts, passkeys (Windows Hello), CSV import, downloads UI, permissions UI, Arc import, briefing, screen time.
+## Not ported yet
 
-## Build (on Windows, .NET 8 SDK + Windows App SDK runtime)
+Briefing, Screen Time and limits, Focus, the site gate / Ollama features, page summaries and citations, the developer panel,
+the Tab Memory debug window, per-space history, drag and drop in the sidebar, folders in pinned tabs, and the
+Arc-cookie/password import. Passkeys use WebView2's own Windows Hello support. Web extensions aren't hosted.
+
+## Run it
+
+Download the `ArcX-Windows-x64` (or `ARM64`) artifact from the latest `ArcX Windows build` run, unzip, run `ArcX.exe`.
+It is self-contained and needs only the Edge WebView2 Runtime (already on Windows 11).
+
+## Build
 
 ```powershell
 dotnet build ArcXWin/ArcXWin.csproj -c Debug -p:Platform=x64
 ```
-
-The `ArcX Windows build` GitHub Action builds x64 and ARM64 and uploads the exe as an artifact.
-This scaffold has not been compiled yet; the first CI run may need small fixes.
-
-## Running it
-
-Download the `ArcX-Windows-x64` (or `ARM64`) artifact from the latest `ArcX Windows build` run,
-unzip, and run `ArcX.exe`. It is self-contained (no Windows App SDK install); it only needs the
-Edge WebView2 Runtime, which Windows 11 and current Windows 10 already have.
-
-Also in: favicons, load bar, address suggestions from history and bookmarks, history recording,
-save-password prompt and autofill (https only), fullscreen video, Ctrl+T/W/L/D/Tab/1-9 working inside pages,
-sized popups (sign-in windows) handled by WebView2. Chromium's own find (Ctrl+F), zoom, print and
-DevTools (F12) work as usual.
