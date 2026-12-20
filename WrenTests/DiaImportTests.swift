@@ -67,6 +67,22 @@ final class DiaImportTests: XCTestCase {
         XCTAssertEqual(profiles.map(\.displayName), ["Personal", "Profile 1"])
     }
 
+    func testAnyLevelOfTheFolderIsAccepted() throws {
+        let profile = try makeProfile("Default", displayName: "Personal")
+        try Data("{}".utf8).write(to: profile.appendingPathComponent("Bookmarks"))
+
+        // The Dia folder, its User Data folder, the folder above Dia, and the profile itself.
+        for folder in [root.appendingPathComponent("Dia"),
+                       root.appendingPathComponent("Dia/User Data"),
+                       root,
+                       profile] {
+            guard case .success(let profiles) = DiaImporter.inspect(folder: folder) else {
+                return XCTFail("Expected \(folder.path) to be accepted")
+            }
+            XCTAssertEqual(profiles.map(\.folder), ["Default"], folder.path)
+        }
+    }
+
     // MARK: Bookmarks
 
     func testBookmarksAreParsedWithFolders() throws {

@@ -37,7 +37,7 @@ final class DiaImporter: ObservableObject {
             case .missing:
                 return "That folder doesn’t exist or Wren can’t read it."
             case .notDia:
-                return "That folder doesn’t look like Dia’s data folder (no “User Data” folder with a profile in it). Choose ~/Library/Application Support/Dia."
+                return "Wren couldn’t find a Dia profile in that folder (no Bookmarks, History or Login Data files in it, or in a “User Data” folder inside it). Choose ~/Library/Application Support/Dia, or the “Default” folder inside its “User Data” folder."
             }
         }
     }
@@ -58,10 +58,33 @@ final class DiaImporter: ObservableObject {
         guard FileManager.default.fileExists(atPath: folder.path, isDirectory: &isDirectory), isDirectory.boolValue else {
             return .failure(.missing)
         }
-        let userData = folder.appendingPathComponent("User Data", isDirectory: true)
-        let found = ChromiumProfileData.profileDirectories(in: userData, preferred: [])
+        let found = profiles(in: folder)
         guard !found.isEmpty else { return .failure(.notDia) }
         return .success(found.map { SourceProfile(folder: $0.name, displayName: displayName(of: $0.url) ?? $0.name, url: $0.url) })
+    }
+
+    /// Accepts the Dia folder, its `User Data` folder, a single profile folder, or a folder one
+    /// level above any of those, so it works whichever level the user picks.
+    nonisolated static func profiles(in folder: URL) -> [(name: String, url: URL)] {
+        let fm = FileManager.default
+        func hasProfileData(_ url: URL) -> Bool {
+            ["Bookmarks", "History", "Login Data", "Preferences"].contains {
+                fm.fileExists(atPath: url.appendingPathComponent($0).path)
+            }
+        }
+        // A profile folder itself.
+        if hasProfileData(folder) { return [(folder.lastPathComponent, folder)] }
+
+        var roots = [folder.appendingPathComponent("User Data", isDirectory: true), folder]
+        if let children = try? fm.contentsOfDirectory(atPath: folder.path) {
+            roots += children.sorted().map { folder.appendingPathComponent($0, isDirectory: true)
+                .appendingPathComponent("User Data", isDirectory: true) }
+        }
+        for root in roots {
+            let found = ChromiumProfileData.profileDirectories(in: root, preferred: [])
+            if !found.isEmpty { return found }
+        }
+        return []
     }
 
     /// `profile.name` from a profile's `Preferences` JSON, when it has one.
