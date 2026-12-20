@@ -1,57 +1,71 @@
-using System.Collections.ObjectModel;
 using System.Reflection;
 using System.Text.Json;
 using ArcXWin.Models;
 using ArcXWin.Services;
+using ArcXWin.Views;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.Web.WebView2.Core;
 
 namespace ArcXWin;
 
-public sealed record Suggestion(string Url, string Title)
-{
-    public override string ToString() => string.IsNullOrWhiteSpace(Title) ? Url : $"{Title}  -  {Url}";
-}
-
 public sealed partial class MainWindow : Window
 {
-    // How long a background tab may sit idle before its WebView2 is closed (renderer freed).
-    private static readonly TimeSpan SleepAfter = TimeSpan.FromMinutes(5);
-    private const string Home = "https://duckduckgo.com";
-
-    private readonly ObservableCollection<TabItem> _tabs = new();
-    private readonly DispatcherQueueTimer _tick;
+    private readonly List<Profile> _profiles;
+    private readonly List<Space> _spaces;
+    private readonly List<ArchivedTab> _archive;
+    private readonly Dictionary<Guid, Task<CoreWebView2Environment>> _envs = new();
     private readonly Dictionary<string, HistoryEntry> _history = new();
+    private readonly DispatcherQueueTimer _tick;
+    private readonly DispatcherQueueTimer _saveTimer;
+    private readonly StartPage _start = new();
+    private readonly CommandBar _bar = new();
     private List<Suggestion> _bookmarkFlat = new();
-    private bool _historyDirty;
-    private CoreWebView2Environment? _env;
-    private string? _pageScript;
+    private Space _space = null!;
     private TabItem? _current;
-    private bool _restoring;
+    private string? _pageScript;
+    private bool _syncing;
+    private bool _dirty;
+    private bool _historyDirty;
+    private bool _sidebarHidden;
 
     public MainWindow()
     {
         InitializeComponent();
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1360, 860));
-        TabList.ItemsSource = _tabs;
         LoadLibrary();
 
-        _tick = DispatcherQueue.GetForCurrentThread().CreateTimer();
-        _tick.Interval = TimeSpan.FromMinutes(1);
-        _tick.Tick += (_, _) => { SleepIdleTabs(); FlushHistory(); };
-        _tick.Start();
+        var (profiles, spaces, current) = WorkspaceStore.Load();
+        _profiles = profiles;
+        _spaces = spaces;
+        _archive = WorkspaceStore.LoadArchive();
 
-        Closed += (_, _) => { SessionStore.Save(_tabs, _current); FlushHistory(); };
-        Restore();
+        _start.OpenQuery = q => OpenInNewTab(UrlParser.Destination(q));
+        _start.OpenUrl = OpenInNewTab;
+        _start.SelectSpace = s => _ = ActivateSpaceAsync(s);
+        _start.SelectTab = t => _ = SelectTabAsync(t);
+        _bar.Provider = BuildItems;
+        Grid.SetColumnSpan(_bar, 2);
+        Root.Children.Add(_bar);
+
+        var queue = DispatcherQueue.GetForCurrentThread();
+        _tick = queue.CreateTimer();
+        _tick.Interval = TimeSpan.FromMinutes(1);
+        _tick.Tick += (_, _) => { SleepIdleTabs(); ArchiveStale(); FlushHistory(); };
+        _tick.Start();
+        _saveTimer = queue.CreateTimer();
+        _saveTimer.Interval = TimeSpan.FromSeconds(4);
+        _saveTimer.Tick += (_, _) => { if (_dirty) SaveWorkspace(); };
+        _saveTimer.Start();
+
+        Closed += (_, _) => { SaveWorkspace(); FlushHistory(); };
+        _ = ActivateSpaceAsync(_spaces.FirstOrDefault(s => s.Id == current) ?? _spaces[0]);
     }
 
-    // ---- library (history and bookmarks kept in memory for suggestions) ----------------------------
+    // ---- library (history and bookmarks kept in memory for the command bar) --------------------------
 
     private void LoadLibrary()
     {
@@ -89,30 +103,23 @@ public sealed partial class MainWindow : Window
         catch (IOException) { _historyDirty = true; }
     }
 
-    // ---- startup / restore ---------------------------------------------------------------------------
+    private void MarkDirty() => _dirty = true;
 
-    private void Restore()
+    private void SaveWorkspace()
     {
-        _restoring = true;
-        var session = SessionStore.Load();
-        if (session is { Tabs.Count: > 0 })
-        {
-            foreach (var r in session.Tabs)
-                _tabs.Add(new TabItem { Id = r.Id, Url = r.Url, Title = r.Title, IsPinned = r.IsPinned });
-        }
-        else
-        {
-            _tabs.Add(new TabItem { Url = Home, Title = "New Tab" });
-        }
-        _restoring = false;
-        // Only the selected tab gets a WebView2; the rest stay asleep until clicked.
-        TabList.SelectedItem = _tabs.FirstOrDefault(t => t.Id == session?.Selected) ?? _tabs[0];
+        _dirty = false;
+        WorkspaceStore.Save(_profiles, _spaces, _space);
     }
 
-    // One environment = one shared browser process group for every tab, which is the
-    // memory-friendly setup (the equivalent of the macOS app's single WKProcessPool).
-    private async Task<CoreWebView2Environment> EnvAsync() =>
-        _env ??= await CoreWebView2Environment.CreateWithOptionsAsync(null, Path.Combine(SessionStore.DataFolder, "WebView2"), new CoreWebView2EnvironmentOptions());
+    // ---- profiles: one WebView2 environment (browser process group + data folder) each -------------------
+
+    private Task<CoreWebView2Environment> EnvFor(Guid profileId)
+    {
+        if (_envs.TryGetValue(profileId, out var existing)) return existing;
+        var profile = _profiles.FirstOrDefault(p => p.Id == profileId) ?? _profiles[0];
+        var task = CoreWebView2Environment.CreateWithOptionsAsync(null, WorkspaceStore.ProfileDataPath(profile), new CoreWebView2EnvironmentOptions()).AsTask();
+        return _envs[profileId] = task;
+    }
 
     private string PageScript()
     {
@@ -132,7 +139,7 @@ public sealed partial class MainWindow : Window
         tab.View = view;
         try
         {
-            await view.EnsureCoreWebView2Async(await EnvAsync());
+            await view.EnsureCoreWebView2Async(await EnvFor(tab.ProfileId));
         }
         catch (Exception ex)
         {
@@ -144,17 +151,32 @@ public sealed partial class MainWindow : Window
         var core = view.CoreWebView2;
         await core.AddScriptToExecuteOnDocumentCreatedAsync(PageScript());
 
+        foreach (var pattern in ContentBlocker.FilterPatterns())
+            core.AddWebResourceRequestedFilter(pattern, CoreWebView2WebResourceContext.All);
+        core.WebResourceRequested += (_, e) =>
+        {
+            try
+            {
+                var host = new Uri(e.Request.Uri).Host;
+                var page = Uri.TryCreate(core.Source, UriKind.Absolute, out var pu) ? pu.Host : "";
+                if (ContentBlocker.ShouldBlock(host, page))
+                    e.Response = core.Environment.CreateWebResourceResponse(new Windows.Storage.Streams.InMemoryRandomAccessStream(), 403, "Blocked", "");
+            }
+            catch (Exception) { /* never break a page over blocking */ }
+        };
+
         core.DocumentTitleChanged += (_, _) =>
         {
             tab.Title = string.IsNullOrWhiteSpace(core.DocumentTitle) ? core.Source : core.DocumentTitle;
-            if (tab == _current) Title = tab.Title + " - ArcX";
-            SaveSession();
+            if (tab == _current) Title = tab.DisplayTitle + " - ArcX";
+            MarkDirty();
         };
         core.SourceChanged += (_, _) =>
         {
             tab.Url = core.Source;
-            if (tab == _current) { AddressBox.Text = tab.Url; UpdateStar(); }
-            SaveSession();
+            if (tab.IsPinned && tab.PinnedUrl is null) tab.PinnedUrl = core.Source;
+            if (tab == _current) { UpdatePill(); UpdateStar(); }
+            MarkDirty();
         };
         core.HistoryChanged += (_, _) => { if (tab == _current) UpdateNav(); };
         core.NavigationStarting += (_, _) => { if (tab == _current) LoadBar.Visibility = Visibility.Visible; };
@@ -163,13 +185,13 @@ public sealed partial class MainWindow : Window
             if (tab == _current) LoadBar.Visibility = Visibility.Collapsed;
             if (e.IsSuccess) RecordVisit(core.Source, core.DocumentTitle);
         };
-        core.FaviconChanged += async (_, _) => await UpdateFaviconAsync(tab, core);
+        core.FaviconChanged += (_, _) => { tab.FaviconUrl = string.IsNullOrEmpty(core.FaviconUri) ? null : core.FaviconUri; MarkDirty(); };
         core.NewWindowRequested += (_, e) =>
         {
             // Sized popups (OAuth sign-in windows) must keep window.opener, so let WebView2 open them itself.
             if (e.WindowFeatures.HasSize) return;
             e.Handled = true;
-            TabList.SelectedItem = AddTab(e.Uri);
+            OpenInNewTab(e.Uri);
         };
         core.ContainsFullScreenElementChanged += (_, _) => SetFullScreen(core.ContainsFullScreenElement);
         core.WebMessageReceived += (_, e) => HandleMessage(tab, core, e.WebMessageAsJson);
@@ -178,51 +200,79 @@ public sealed partial class MainWindow : Window
         return view;
     }
 
-    private static async Task UpdateFaviconAsync(TabItem tab, CoreWebView2 core)
-    {
-        try
-        {
-            if (string.IsNullOrEmpty(core.FaviconUri)) { tab.Favicon = null; return; }
-            using var stream = await core.GetFaviconAsync(CoreWebView2FaviconImageFormat.Png);
-            var bmp = new BitmapImage();
-            await bmp.SetSourceAsync(stream);
-            tab.Favicon = bmp;
-        }
-        catch (Exception) { /* icon is cosmetic */ }
-    }
+    private Space? OwnerOf(TabItem tab) => _spaces.FirstOrDefault(s => s.AllTabs.Contains(tab));
 
-    private TabItem AddTab(string url)
+    private TabItem AddTab(string url, Space? into = null)
     {
-        var t = new TabItem { Url = url, Title = "New Tab" };
-        _tabs.Add(t);
-        SaveSession();
+        var space = into ?? _space;
+        var t = new TabItem { Url = url, Title = "New Tab", ProfileId = space.ProfileId };
+        space.Tabs.Add(t);
+        MarkDirty();
         return t;
     }
 
-    private async void TabList_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (TabList.SelectedItem is not TabItem tab || tab == _current) return;
+    private void OpenInNewTab(string url) => _ = SelectTabAsync(AddTab(url));
 
+    private void List_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_syncing || ((ListViewBase)sender).SelectedItem is not TabItem tab || tab == _current) return;
+        _ = SelectTabAsync(tab);
+    }
+
+    private void Fav_ItemClick(object sender, ItemClickEventArgs e)
+    {
+        if (e.ClickedItem is TabItem t && t != _current) _ = SelectTabAsync(t);
+    }
+
+    private void SyncSelection()
+    {
+        _syncing = true;
+        FavGrid.SelectedItem = _current is not null && _space.Favorites.Contains(_current) ? _current : null;
+        PinnedList.SelectedItem = _current is not null && _space.Pinned.Contains(_current) ? _current : null;
+        TabList.SelectedItem = _current is not null && _space.Tabs.Contains(_current) ? _current : null;
+        _syncing = false;
+    }
+
+    private async Task SelectTabAsync(TabItem? tab)
+    {
         var previous = _current;
         _current = tab;
-        tab.LastActive = DateTime.UtcNow;
+        _space.SelectedTabId = tab?.Id;
         PasswordBar.IsOpen = false;
         LoadBar.Visibility = Visibility.Collapsed;
-        Title = tab.Title + " - ArcX";
-        AddressBox.Text = tab.Url;
+        SyncSelection();
+        UpdatePill();
+        UpdateNav();
+        UpdateStar();
+        Title = tab is null ? "ArcX" : tab.DisplayTitle + " - ArcX";
 
+        if (tab is null)
+        {
+            ShowStart();
+            if (previous?.View is { CoreWebView2: not null } p) _ = BackgroundAsync(previous, p);
+            MarkDirty();
+            return;
+        }
+
+        tab.LastActive = DateTime.UtcNow;
         var view = await EnsureViewAsync(tab);
-        if (view is null || _current != tab) return;     // failed, or user clicked another tab meanwhile
+        if (view is null || _current != tab) return;     // failed, or the user clicked another tab meanwhile
 
         WebHost.Children.Clear();
         WebHost.Children.Add(view);
         view.CoreWebView2.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Normal;
         if (view.CoreWebView2.IsSuspended) view.CoreWebView2.Resume();
         UpdateNav();
-        UpdateStar();
+        if (previous is not null && previous != tab && previous.View is { CoreWebView2: not null } pv) _ = BackgroundAsync(previous, pv);
+        MarkDirty();
+    }
 
-        if (previous?.View is { CoreWebView2: not null } pv) _ = BackgroundAsync(previous, pv);
-        SaveSession();
+    private void ShowStart()
+    {
+        _start.Refresh(_space, _spaces, _history.Values);
+        WebHost.Children.Clear();
+        WebHost.Children.Add(_start);
+        _start.FocusSearch();
     }
 
     // Background tabs: drop to low memory use and suspend scripts/rendering (no CPU while hidden).
@@ -238,42 +288,89 @@ public sealed partial class MainWindow : Window
         catch (Exception) { /* page refused to suspend; the Low target still applies */ }
     }
 
-    // After SleepAfter of idleness, close the WebView2 entirely. The tab keeps its URL and title.
+    // After the sleep time, close a background tab's WebView2 entirely. The tab keeps its URL and title.
     private void SleepIdleTabs()
     {
+        var minutes = AppSettings.Current.SleepMinutes;
+        if (minutes <= 0) return;
         var now = DateTime.UtcNow;
-        foreach (var t in _tabs.Where(t => t != _current && t.View is not null && now - t.LastActive > SleepAfter).ToList())
+        foreach (var t in _spaces.SelectMany(s => s.AllTabs).Where(t => t != _current && t.View is not null && now - t.LastActive > TimeSpan.FromMinutes(minutes)).ToList())
         {
+            try { if (t.View!.CoreWebView2?.IsDocumentPlayingAudio == true) continue; } catch (Exception) { }
             t.View!.Close();
             t.View = null;
         }
     }
 
-    private void CloseTab(TabItem tab)
+    /// Archives tabs below the divider that haven't been used for the configured time (default 12 h).
+    private void ArchiveStale()
     {
-        var index = _tabs.IndexOf(tab);
-        var wasCurrent = tab == _current;
-        if (wasCurrent) WebHost.Children.Clear();
-        tab.View?.Close();
-        tab.View = null;
-        _tabs.Remove(tab);
-        if (_tabs.Count == 0) { Close(); return; }
-        if (wasCurrent)
-        {
-            _current = null;
-            TabList.SelectedItem = _tabs[Math.Min(index, _tabs.Count - 1)];
-        }
-        SaveSession();
+        var hours = AppSettings.Current.ArchiveHours;
+        if (hours <= 0) return;
+        var cutoff = DateTime.UtcNow - TimeSpan.FromHours(hours);
+        foreach (var s in _spaces)
+            foreach (var t in s.Tabs.Where(t => t != _current && t.LastActive < cutoff).ToList())
+                ArchiveAndRemove(s, t, "unused");
     }
 
-    private void SaveSession() { if (!_restoring) SessionStore.Save(_tabs, _current); }
+    private void ArchiveAndRemove(Space space, TabItem tab, string reason)
+    {
+        if (!string.IsNullOrEmpty(tab.Url) && tab.Url.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+        {
+            _archive.Insert(0, new ArchivedTab(space.Id, tab.Url, tab.DisplayTitle, reason, DateTime.UtcNow));
+            WorkspaceStore.SaveArchive(_archive);
+        }
+        if (tab == _current) WebHost.Children.Clear();
+        tab.View?.Close();
+        tab.View = null;
+        space.Tabs.Remove(tab);
+        MarkDirty();
+    }
+
+    private async void CloseTab(TabItem tab)
+    {
+        var space = OwnerOf(tab);
+        if (space is null) return;
+        var wasCurrent = tab == _current;
+        TabItem? next = null;
+        if (wasCurrent)
+        {
+            var i = space.Tabs.IndexOf(tab);
+            next = space.Tabs.Where(t => t != tab).ElementAtOrDefault(Math.Max(0, i < 0 ? 0 : Math.Min(i, space.Tabs.Count - 2)));
+        }
+
+        if (space.Pinned.Contains(tab) || space.Favorites.Contains(tab))
+        {
+            // Pinned tabs and favorites unload and go back to their pinned page instead of disappearing.
+            if (wasCurrent) WebHost.Children.Clear();
+            tab.View?.Close();
+            tab.View = null;
+            if (tab.PinnedUrl is not null) tab.Url = tab.PinnedUrl;
+        }
+        else
+        {
+            ArchiveAndRemove(space, tab, "closed");
+        }
+        if (wasCurrent) await SelectTabAsync(next);
+    }
 
     private void SetFullScreen(bool on)
     {
         AppWindow.SetPresenter(on ? AppWindowPresenterKind.FullScreen : AppWindowPresenterKind.Default);
-        SidebarCol.Width = on ? new GridLength(0) : new GridLength(272);
-        Sidebar.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
+        SidebarCol.Width = on ? new GridLength(0) : (_sidebarHidden ? new GridLength(0) : new GridLength(264));
+        Sidebar.Visibility = on || _sidebarHidden ? Visibility.Collapsed : Visibility.Visible;
     }
+
+    private void SetSidebarHidden(bool hidden)
+    {
+        _sidebarHidden = hidden;
+        SidebarCol.Width = new GridLength(hidden ? 0 : 264);
+        Sidebar.Visibility = hidden ? Visibility.Collapsed : Visibility.Visible;
+        ShowSidebarBtn.Visibility = hidden ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void HideSidebar_Click(object s, RoutedEventArgs e) => SetSidebarHidden(true);
+    private void ShowSidebar_Click(object s, RoutedEventArgs e) => SetSidebarHidden(false);
 
     // ---- page messages: shortcuts, save password, autofill -----------------------------------------------
 
@@ -286,12 +383,12 @@ public sealed partial class MainWindow : Window
             switch (root.GetProperty("t").GetString())
             {
                 case "key" when tab == _current:
-                    HandleShortcut(root.GetProperty("key").GetString() ?? "", root.GetProperty("shift").GetBoolean());
+                    HandleShortcut(root.GetProperty("key").GetString() ?? "", root.GetProperty("shift").GetBoolean(), root.TryGetProperty("alt", out var alt) && alt.GetBoolean());
                     break;
-                case "need":
+                case "need" when AppSettings.Current.PasswordsEnabled:
                     Autofill(core);
                     break;
-                case "save" when tab == _current:
+                case "save" when tab == _current && AppSettings.Current.PasswordsEnabled:
                     OfferSave(core.Source, root.GetProperty("user").GetString() ?? "", root.GetProperty("pass").GetString() ?? "");
                     break;
             }
@@ -299,27 +396,50 @@ public sealed partial class MainWindow : Window
         catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException) { /* malformed page message */ }
     }
 
-    private void HandleShortcut(string key, bool shift)
+    private void HandleShortcut(string key, bool shift, bool alt)
     {
+        if (alt)
+        {
+            if (int.TryParse(key, out var sp) && sp >= 1 && sp <= _spaces.Count) _ = ActivateSpaceAsync(_spaces[sp - 1]);
+            return;
+        }
         switch (key)
         {
-            case "t": TabList.SelectedItem = AddTab(Home); FocusAddress(); break;
+            case "t" when shift: ReopenClosed(); break;
+            case "t": ShowCommandBar(newTab: true); break;
+            case "k": ShowCommandBar(newTab: false); break;
+            case "l": ShowCommandBar(newTab: false, initial: _current?.Url ?? ""); break;
             case "w": if (_current is { } t) CloseTab(t); break;
-            case "l": FocusAddress(); break;
             case "d": ToggleBookmark(); break;
+            case "\\": SetSidebarHidden(!_sidebarHidden); break;
             case "tab": CycleTab(shift ? -1 : 1); break;
             default:
-                if (int.TryParse(key, out var n) && n >= 1 && _tabs.Count > 0)
-                    TabList.SelectedItem = n == 9 ? _tabs[^1] : _tabs[Math.Min(n - 1, _tabs.Count - 1)];
+                if (int.TryParse(key, out var n) && n >= 1)
+                {
+                    var all = _space.Pinned.Concat(_space.Tabs).ToList();
+                    if (all.Count > 0) _ = SelectTabAsync(n == 9 ? all[^1] : all[Math.Min(n - 1, all.Count - 1)]);
+                }
                 break;
         }
     }
 
     private void CycleTab(int step)
     {
-        if (_tabs.Count == 0 || _current is null) return;
-        var i = (_tabs.IndexOf(_current) + step + _tabs.Count) % _tabs.Count;
-        TabList.SelectedItem = _tabs[i];
+        var all = _space.Pinned.Concat(_space.Tabs).ToList();
+        if (all.Count == 0) return;
+        var i = _current is null ? -1 : all.IndexOf(_current);
+        _ = SelectTabAsync(all[((i + step) % all.Count + all.Count) % all.Count]);
+    }
+
+    private void ReopenClosed()
+    {
+        var a = _archive.FirstOrDefault(x => x.Reason == "closed");
+        if (a is null) return;
+        _archive.Remove(a);
+        WorkspaceStore.SaveArchive(_archive);
+        var space = _spaces.FirstOrDefault(s => s.Id == a.SpaceId) ?? _space;
+        var t = AddTab(a.Url, space);
+        if (space == _space) _ = SelectTabAsync(t);
     }
 
     private static bool SameHost(string a, string b) =>
@@ -365,248 +485,43 @@ public sealed partial class MainWindow : Window
         FwdBtn.IsEnabled = core?.CanGoForward ?? false;
     }
 
-    /// Turns what the user typed into a URL, or a search if it doesn't look like one.
-    internal static string Normalize(string input)
+    private void UpdatePill()
     {
-        input = input.Trim();
-        if (input.Length == 0) return "about:blank";
-        if (input.StartsWith("localhost", StringComparison.OrdinalIgnoreCase) && !input.Contains(' ')) return "http://" + input;
-        if (Uri.TryCreate(input, UriKind.Absolute, out var abs) && (abs.Scheme is "http" or "https" or "about" or "file"))
-            return abs.ToString();
-        if (!input.Contains(' ') && input.Contains('.') && Uri.TryCreate("https://" + input, UriKind.Absolute, out var guess))
-            return guess.ToString();
-        return "https://duckduckgo.com/?q=" + Uri.EscapeDataString(input);
+        if (_current is null || string.IsNullOrEmpty(_current.Url)) { PillText.Text = "Search or enter address"; return; }
+        PillText.Text = Uri.TryCreate(_current.Url, UriKind.Absolute, out var u) && u.Host.Length > 0
+            ? (u.Host.StartsWith("www.") ? u.Host[4..] : u.Host) + (u.AbsolutePath.Length > 1 ? u.AbsolutePath : "")
+            : _current.Url;
     }
 
-    private async void NavigateTo(string url)
+    private async void NavigateCurrent(string url)
     {
-        if (_current is null) return;
-        var view = await EnsureViewAsync(_current);
-        view?.CoreWebView2.Navigate(url);
-    }
-
-    private void Address_TextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
-    {
-        if (args.Reason != AutoSuggestionBoxTextChangeReason.UserInput) return;
-        sender.ItemsSource = Suggest(sender.Text);
-    }
-
-    private List<Suggestion> Suggest(string query)
-    {
-        var terms = query.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (terms.Length == 0 || query.Length < 2) return new();
-        bool Match(string url, string title)
-        {
-            var hay = (url + " " + title).ToLowerInvariant();
-            return terms.All(t => hay.Contains(t));
-        }
-        var bookmarks = _bookmarkFlat.Where(b => Match(b.Url, b.Title)).Take(3);
-        var history = _history.Values.Where(h => Match(h.Url, h.Title))
-            .OrderByDescending(h => h.Visits).ThenByDescending(h => h.LastVisit).Take(6)
-            .Select(h => new Suggestion(h.Url, h.Title));
-        return bookmarks.Concat(history).GroupBy(s => s.Url).Select(g => g.First()).Take(7).ToList();
-    }
-
-    private void Address_QuerySubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args)
-    {
-        NavigateTo(args.ChosenSuggestion is Suggestion s ? s.Url : Normalize(args.QueryText));
-        // Hand focus to the page so keys go to it.
-        _current?.View?.Focus(FocusState.Programmatic);
-    }
-
-    private void FocusAddress()
-    {
-        AddressBox.Focus(FocusState.Keyboard);
-        if (FindTextBox(AddressBox) is { } tb) tb.SelectAll();
-    }
-
-    private static TextBox? FindTextBox(DependencyObject root)
-    {
-        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
-        {
-            var child = VisualTreeHelper.GetChild(root, i);
-            if (child is TextBox tb) return tb;
-            if (FindTextBox(child) is { } found) return found;
-        }
-        return null;
+        if (_current is null) { OpenInNewTab(url); return; }
+        var tab = _current;
+        tab.Url = url;
+        var view = await EnsureViewAsync(tab);
+        if (view is null) return;
+        if (_current == tab && !WebHost.Children.Contains(view)) { WebHost.Children.Clear(); WebHost.Children.Add(view); }
+        view.CoreWebView2.Navigate(url);
     }
 
     private void Back_Click(object s, RoutedEventArgs e) => _current?.View?.CoreWebView2?.GoBack();
     private void Forward_Click(object s, RoutedEventArgs e) => _current?.View?.CoreWebView2?.GoForward();
     private void Reload_Click(object s, RoutedEventArgs e) => _current?.View?.CoreWebView2?.Reload();
-    private void NewTab_Click(object s, RoutedEventArgs e) { TabList.SelectedItem = AddTab(Home); FocusAddress(); }
-    private void CloseTab_Click(object s, RoutedEventArgs e) { if (((Button)s).Tag is TabItem t) CloseTab(t); }
-    private void Duplicate_Click(object s, RoutedEventArgs e) { if (TabList.SelectedItem is TabItem t) TabList.SelectedItem = AddTab(t.Url); }
+    private void Pill_Click(object s, RoutedEventArgs e) => ShowCommandBar(newTab: false, initial: _current?.Url ?? "");
+    private void NewTab_Click(object s, RoutedEventArgs e) => ShowCommandBar(newTab: true);
 
-    private void CloseOthers_Click(object s, RoutedEventArgs e)
+    private void ShowCommandBar(bool newTab, string initial = "")
     {
-        if (TabList.SelectedItem is not TabItem keep) return;
-        foreach (var t in _tabs.Where(t => t != keep && !t.IsPinned).ToList()) CloseTab(t);
+        _newTabMode = newTab;
+        _bar.Show(newTab ? $"Search {UrlParser.EngineName}, enter website" : "Go to website, search or run a command", initial);
     }
-
-    private void TogglePin_Click(object s, RoutedEventArgs e)
-    {
-        if (TabList.SelectedItem is not TabItem t) return;
-        t.IsPinned = !t.IsPinned;
-        // Pinned tabs sit above the rest.
-        var pinnedCount = _tabs.Count(x => x.IsPinned && x != t);
-        _tabs.Move(_tabs.IndexOf(t), t.IsPinned ? pinnedCount : _tabs.Count - 1);
-        TabList.SelectedItem = t;
-        SaveSession();
-    }
-
-    // ---- bookmarks -----------------------------------------------------------------------------------
-
-    private void UpdateStar()
-    {
-        var on = _current is not null && _bookmarkFlat.Any(b => b.Url == _current.Url);
-        StarBtn.Content = on ? "" : "";
-    }
-
-    private void ToggleBookmark()
-    {
-        if (_current is null || !_current.Url.StartsWith("http", StringComparison.OrdinalIgnoreCase)) return;
-        var roots = LibraryStore.LoadBookmarks();
-        var url = _current.Url;
-        if (_bookmarkFlat.Any(b => b.Url == url))
-        {
-            void Strip(List<BookmarkNode> list)
-            {
-                list.RemoveAll(n => n.Url == url);
-                foreach (var n in list) if (n.Children is not null) Strip(n.Children);
-            }
-            Strip(roots);
-        }
-        else
-        {
-            var folder = roots.FirstOrDefault(n => n.Name == "Bookmarks" && n.Children is not null);
-            if (folder is null) { folder = new BookmarkNode { Name = "Bookmarks", Children = new() }; roots.Insert(0, folder); }
-            folder.Children!.Add(new BookmarkNode { Name = _current.Title, Url = url });
-        }
-        LibraryStore.SaveBookmarks(roots);
-        RebuildBookmarkIndex();
-    }
-
-    private void Star_Click(object s, RoutedEventArgs e) => ToggleBookmark();
-
-    private void Bookmarks_Click(object sender, RoutedEventArgs e)
-    {
-        var flyout = new MenuFlyout();
-        var roots = LibraryStore.LoadBookmarks();
-        if (roots.Count == 0) flyout.Items.Add(new MenuFlyoutItem { Text = "No bookmarks yet. Press Ctrl+D or use Import.", IsEnabled = false });
-        foreach (var n in roots) AddBookmarkItems(flyout.Items, n);
-        flyout.ShowAt((FrameworkElement)sender);
-    }
-
-    private void AddBookmarkItems(IList<MenuFlyoutItemBase> into, BookmarkNode node)
-    {
-        if (node.Url is { } url)
-        {
-            var item = new MenuFlyoutItem { Text = node.Name.Length > 60 ? node.Name[..60] + "..." : node.Name };
-            item.Click += (_, _) => TabList.SelectedItem = AddTab(url);
-            into.Add(item);
-        }
-        else if (node.Children is { Count: > 0 } kids)
-        {
-            var sub = new MenuFlyoutSubItem { Text = node.Name };
-            foreach (var k in kids) AddBookmarkItems(sub.Items, k);
-            into.Add(sub);
-        }
-    }
-
-    // ---- import and saved passwords ------------------------------------------------------------------
-
-    private async void Import_Click(object sender, RoutedEventArgs e)
-    {
-        var profiles = ChromiumImporter.FindProfiles();
-        if (profiles.Count == 0)
-        {
-            await ShowMessageAsync("Import", "No Chrome, Edge, Brave, Vivaldi or Chromium profile was found for this Windows user.");
-            return;
-        }
-
-        var picker = new ComboBox { ItemsSource = profiles, SelectedIndex = 0, HorizontalAlignment = HorizontalAlignment.Stretch };
-        var bm = new CheckBox { Content = "Bookmarks", IsChecked = true };
-        var hist = new CheckBox { Content = "History", IsChecked = true };
-        var pw = new CheckBox { Content = "Passwords (stored encrypted for your Windows account)", IsChecked = false };
-        var note = new TextBlock
-        {
-            Text = "Cookies are not imported. Close the other browser first for a complete history import.",
-            TextWrapping = TextWrapping.Wrap, Opacity = 0.7
-        };
-        var dialog = new ContentDialog
-        {
-            XamlRoot = Root.XamlRoot,
-            Title = "Import from another browser",
-            Content = new StackPanel { Spacing = 10, Children = { picker, bm, hist, pw, note } },
-            PrimaryButtonText = "Import",
-            CloseButtonText = "Cancel",
-            DefaultButton = ContentDialogButton.Primary
-        };
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary || picker.SelectedItem is not ChromiumImporter.SourceProfile profile) return;
-
-        var result = await Task.Run(() => ChromiumImporter.Import(profile, bm.IsChecked == true, hist.IsChecked == true, pw.IsChecked == true));
-        FlushHistory();
-        LoadLibrary();
-        var text = $"Imported {result.Bookmarks:N0} bookmarks, {result.History:N0} history entries and {result.Passwords:N0} passwords from {profile}.";
-        if (result.Warning is not null) text += "\n\n" + result.Warning;
-        await ShowMessageAsync("Import finished", text);
-    }
-
-    private async void Passwords_Click(object sender, RoutedEventArgs e)
-    {
-        var logins = PasswordStore.Load().OrderBy(l => l.Origin).ThenBy(l => l.Username).ToList();
-        List<string> Labels() => logins.Select(l => $"{(Uri.TryCreate(l.Origin, UriKind.Absolute, out var u) ? u.Host : l.Origin)}   {l.Username}").ToList();
-        var list = new ListView { ItemsSource = Labels(), Height = 300, SelectionMode = ListViewSelectionMode.Single };
-        var copy = new Button { Content = "Copy password (clears in 30 s)", IsEnabled = false };
-        var del = new Button { Content = "Delete", IsEnabled = false };
-        list.SelectionChanged += (_, _) => copy.IsEnabled = del.IsEnabled = list.SelectedIndex >= 0;
-        copy.Click += (_, _) =>
-        {
-            if (list.SelectedIndex < 0) return;
-            var pkg = new Windows.ApplicationModel.DataTransfer.DataPackage();
-            pkg.SetText(logins[list.SelectedIndex].Password);
-            Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(pkg);
-            var timer = DispatcherQueue.GetForCurrentThread().CreateTimer();
-            timer.Interval = TimeSpan.FromSeconds(30);
-            timer.IsRepeating = false;
-            timer.Tick += (_, _) => Windows.ApplicationModel.DataTransfer.Clipboard.Clear();
-            timer.Start();
-        };
-        del.Click += (_, _) =>
-        {
-            if (list.SelectedIndex < 0) return;
-            var i = list.SelectedIndex;
-            PasswordStore.Remove(logins[i]);
-            logins.RemoveAt(i);
-            list.ItemsSource = Labels();
-        };
-        var empty = new TextBlock
-        {
-            Text = "No saved passwords. Sign in to a site and choose Save, or use Import.",
-            Visibility = logins.Count == 0 ? Visibility.Visible : Visibility.Collapsed
-        };
-        await new ContentDialog
-        {
-            XamlRoot = Root.XamlRoot,
-            Title = "Saved passwords",
-            Content = new StackPanel
-            {
-                Spacing = 8,
-                Children = { empty, list, new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { copy, del } } }
-            },
-            CloseButtonText = "Close"
-        }.ShowAsync();
-    }
-
-    private Task<ContentDialogResult> ShowMessageAsync(string title, string text) =>
-        new ContentDialog { XamlRoot = Root.XamlRoot, Title = title, Content = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap }, CloseButtonText = "OK" }
-            .ShowAsync().AsTask();
 
     // ---- keyboard shortcuts (when the sidebar has focus; pages use page.js) --------------------------------
 
-    private void NewTabAccel(KeyboardAccelerator a, KeyboardAcceleratorInvokedEventArgs e) { HandleShortcut("t", false); e.Handled = true; }
-    private void CloseTabAccel(KeyboardAccelerator a, KeyboardAcceleratorInvokedEventArgs e) { HandleShortcut("w", false); e.Handled = true; }
-    private void FocusAddressAccel(KeyboardAccelerator a, KeyboardAcceleratorInvokedEventArgs e) { FocusAddress(); e.Handled = true; }
+    private void NewTabAccel(KeyboardAccelerator a, KeyboardAcceleratorInvokedEventArgs e) { HandleShortcut("t", false, false); e.Handled = true; }
+    private void CommandAccel(KeyboardAccelerator a, KeyboardAcceleratorInvokedEventArgs e) { HandleShortcut("k", false, false); e.Handled = true; }
+    private void CloseTabAccel(KeyboardAccelerator a, KeyboardAcceleratorInvokedEventArgs e) { HandleShortcut("w", false, false); e.Handled = true; }
+    private void FocusAddressAccel(KeyboardAccelerator a, KeyboardAcceleratorInvokedEventArgs e) { HandleShortcut("l", false, false); e.Handled = true; }
     private void StarAccel(KeyboardAccelerator a, KeyboardAcceleratorInvokedEventArgs e) { ToggleBookmark(); e.Handled = true; }
+    private void ReopenAccel(KeyboardAccelerator a, KeyboardAcceleratorInvokedEventArgs e) { ReopenClosed(); e.Handled = true; }
 }

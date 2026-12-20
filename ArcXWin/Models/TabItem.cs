@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
 
 namespace ArcXWin.Models;
 
@@ -14,22 +15,62 @@ public sealed class TabItem : INotifyPropertyChanged
     private string _title = "New Tab";
     private string _url = "";
     private bool _isPinned;
+    private string? _customTitle;
+    private string? _pinnedUrl;
+    private string? _faviconUrl;
+    private ImageSource? _favicon;
 
     public Guid Id { get; init; } = Guid.NewGuid();
+    public Guid ProfileId { get; set; }
 
-    public string Title { get => _title; set => Set(ref _title, value); }
-    public string Url { get => _url; set => Set(ref _url, value); }
+    public string Title { get => _title; set { if (Set(ref _title, value)) OnChanged(nameof(DisplayTitle)); } }
+    public string Url { get => _url; set { if (Set(ref _url, value)) OnChanged(nameof(DisplayTitle)); } }
+
+    /// <summary>Name the user gave the tab; the page title keeps updating underneath it.</summary>
+    public string? CustomTitle { get => _customTitle; set { if (Set(ref _customTitle, value)) OnChanged(nameof(DisplayTitle)); } }
+
+    /// <summary>The page a pinned tab goes back to when it is reset.</summary>
+    public string? PinnedUrl { get => _pinnedUrl; set { if (Set(ref _pinnedUrl, value)) OnChanged(nameof(DisplayTitle)); } }
 
     public bool IsPinned
     {
         get => _isPinned;
-        set { if (Set(ref _isPinned, value)) OnChanged(nameof(PinGlyph)); }
+        set { if (Set(ref _isPinned, value)) { if (!value) PinnedUrl = null; OnChanged(nameof(DisplayTitle)); } }
     }
 
-    public string PinGlyph => IsPinned ? "" : "";   // Segoe Fluent "Pinned"
+    public string DisplayTitle
+    {
+        get
+        {
+            var t = string.IsNullOrWhiteSpace(CustomTitle) ? (string.IsNullOrWhiteSpace(Title) ? Url : Title) : CustomTitle!;
+            // Like Arc: a "/" marks a pinned tab that has navigated away from its pinned page.
+            return IsPinned && PinnedUrl is not null && !string.Equals(PinnedUrl, Url, StringComparison.OrdinalIgnoreCase) ? "/ " + t : t;
+        }
+    }
 
-    private ImageSource? _favicon;
-    public ImageSource? Favicon { get => _favicon; set => Set(ref _favicon, value); }
+    public string? FaviconUrl
+    {
+        get => _faviconUrl;
+        set
+        {
+            if (!Set(ref _faviconUrl, value)) return;
+            _favicon = null;
+            OnChanged(nameof(Favicon));
+        }
+    }
+
+    public ImageSource? Favicon
+    {
+        get
+        {
+            if (_favicon is not null) return _favicon;
+            var src = _faviconUrl;
+            if (string.IsNullOrEmpty(src) && Uri.TryCreate(Url, UriKind.Absolute, out var u) && u.Scheme.StartsWith("http"))
+                src = u.GetLeftPart(UriPartial.Authority) + "/favicon.ico";
+            if (string.IsNullOrEmpty(src) || !Uri.TryCreate(src, UriKind.Absolute, out var iconUri)) return null;
+            try { return _favicon = new BitmapImage(iconUri); } catch (Exception) { return null; }
+        }
+    }
 
     public DateTime LastActive { get; set; } = DateTime.UtcNow;
     public WebView2? View { get; set; }

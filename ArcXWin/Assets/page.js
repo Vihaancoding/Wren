@@ -5,12 +5,17 @@
 
   // Keyboard shortcuts: WebView2 swallows keys, so forward the browser-level ones to the app.
   window.addEventListener('keydown', function (e) {
-    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     var k = e.key.toLowerCase();
-    if (k === 't' || k === 'w' || k === 'l' || k === 'd' || k === 'tab' || (k >= '1' && k <= '9')) {
+    if (e.altKey && !e.ctrlKey && !e.metaKey && k >= '1' && k <= '9') {
+      e.preventDefault(); e.stopPropagation();
+      post({ t: 'key', key: k, shift: false, alt: true });
+      return;
+    }
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    if (k === 't' || k === 'w' || k === 'l' || k === 'k' || k === 'd' || k === 'tab' || k === '\\' || (k >= '1' && k <= '9')) {
       e.preventDefault();
       e.stopPropagation();
-      post({ t: 'key', key: k, shift: e.shiftKey });
+      post({ t: 'key', key: k, shift: e.shiftKey, alt: false });
     }
   }, true);
 
