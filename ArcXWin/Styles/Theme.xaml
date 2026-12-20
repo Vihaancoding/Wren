@@ -1,0 +1,234 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- ArcX design tokens, ported from the macOS DesignSystem.swift palette (light / dark). -->
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Light">
+      <SolidColorBrush x:Key="ArcContent" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="ArcFloating" Color="#FFFDFDFD" />
+      <SolidColorBrush x:Key="ArcFloatingEdge" Color="#24000000" />
+      <SolidColorBrush x:Key="ArcTextPrimary" Color="#FF1F1F1F" />
+      <SolidColorBrush x:Key="ArcRowText" Color="#FF383838" />
+      <SolidColorBrush x:Key="ArcTextSecondary" Color="#FF616161" />
+      <SolidColorBrush x:Key="ArcTextTertiary" Color="#FF808080" />
+      <SolidColorBrush x:Key="ArcItemSelected" Color="#13000000" />
+      <SolidColorBrush x:Key="ArcItemHover" Color="#0A000000" />
+      <SolidColorBrush x:Key="ArcFill" Color="#0D000000" />
+      <SolidColorBrush x:Key="ArcHairline" Color="#14000000" />
+      <SolidColorBrush x:Key="ArcSidebarPill" Color="#6BFFFFFF" />
+      <SolidColorBrush x:Key="ArcSidebarPillHover" Color="#80FFFFFF" />
+      <SolidColorBrush x:Key="ArcSidebarTile" Color="#57FFFFFF" />
+      <SolidColorBrush x:Key="ArcSidebarTileHover" Color="#80FFFFFF" />
+      <SolidColorBrush x:Key="ArcSidebarActive" Color="#B8FFFFFF" />
+      <SolidColorBrush x:Key="ArcSidebarHover" Color="#47FFFFFF" />
+      <SolidColorBrush x:Key="ArcSelectionRing" Color="#47000000" />
+      <SolidColorBrush x:Key="ArcSidebarDivider" Color="#17000000" />
+      <SolidColorBrush x:Key="ArcPlaceholder" Color="#FF4D4D4D" />
+      <SolidColorBrush x:Key="ArcIconDisabled" Color="#FFA8A8A8" />
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="Dark">
+      <SolidColorBrush x:Key="ArcContent" Color="#FF222222" />
+      <SolidColorBrush x:Key="ArcFloating" Color="#FF2B2B2B" />
+      <SolidColorBrush x:Key="ArcFloatingEdge" Color="#24FFFFFF" />
+      <SolidColorBrush x:Key="ArcTextPrimary" Color="#FFEDEDED" />
+      <SolidColorBrush x:Key="ArcRowText" Color="#FFD6D6D6" />
+      <SolidColorBrush x:Key="ArcTextSecondary" Color="#FFA8A8A8" />
+      <SolidColorBrush x:Key="ArcTextTertiary" Color="#FF8C8C8C" />
+      <SolidColorBrush x:Key="ArcItemSelected" Color="#1AFFFFFF" />
+      <SolidColorBrush x:Key="ArcItemHover" Color="#0EFFFFFF" />
+      <SolidColorBrush x:Key="ArcFill" Color="#12FFFFFF" />
+      <SolidColorBrush x:Key="ArcHairline" Color="#14FFFFFF" />
+      <SolidColorBrush x:Key="ArcSidebarPill" Color="#17FFFFFF" />
+      <SolidColorBrush x:Key="ArcSidebarPillHover" Color="#21FFFFFF" />
+      <SolidColorBrush x:Key="ArcSidebarTile" Color="#12FFFFFF" />
+      <SolidColorBrush x:Key="ArcSidebarTileHover" Color="#1CFFFFFF" />
+      <SolidColorBrush x:Key="ArcSidebarActive" Color="#24FFFFFF" />
+      <SolidColorBrush x:Key="ArcSidebarHover" Color="#0FFFFFFF" />
+      <SolidColorBrush x:Key="ArcSelectionRing" Color="#57FFFFFF" />
+      <SolidColorBrush x:Key="ArcSidebarDivider" Color="#17FFFFFF" />
+      <SolidColorBrush x:Key="ArcPlaceholder" Color="#FFBDBDBD" />
+      <SolidColorBrush x:Key="ArcIconDisabled" Color="#FF666666" />
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+
+  <!-- 28x28 toolbar button: no chrome until hovered (Mac ToolbarIconButton). -->
+  <Style x:Key="ToolbarButton" TargetType="Button">
+    <Setter Property="Width" Value="28" />
+    <Setter Property="Height" Value="28" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="FontFamily" Value="Segoe Fluent Icons" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="Foreground" Value="{ThemeResource ArcTextSecondary}" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Grid x:Name="Root" Background="Transparent">
+            <VisualStateManager.VisualStateGroups>
+              <VisualStateGroup x:Name="CommonStates">
+                <VisualState x:Name="Normal" />
+                <VisualState x:Name="PointerOver">
+                  <VisualState.Setters><Setter Target="Plate.Background" Value="{ThemeResource ArcSidebarHover}" /></VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Pressed">
+                  <VisualState.Setters><Setter Target="Plate.Background" Value="{ThemeResource ArcSidebarActive}" /></VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Disabled">
+                  <VisualState.Setters><Setter Target="Content.Foreground" Value="{ThemeResource ArcIconDisabled}" /></VisualState.Setters>
+                </VisualState>
+              </VisualStateGroup>
+            </VisualStateManager.VisualStateGroups>
+            <Border x:Name="Plate" CornerRadius="{TemplateBinding CornerRadius}" Background="Transparent">
+              <ContentPresenter x:Name="Content" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}" />
+            </Border>
+          </Grid>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- Quiet text action (Tidy, Clear): no fill until hovered. -->
+  <Style x:Key="QuietTextButton" TargetType="Button" BasedOn="{StaticResource ToolbarButton}">
+    <Setter Property="Width" Value="NaN" />
+    <Setter Property="Height" Value="24" />
+    <Setter Property="Padding" Value="8,0" />
+    <Setter Property="FontFamily" Value="Segoe UI Variable Text" />
+    <Setter Property="FontSize" Value="11.5" />
+  </Style>
+
+  <!-- A full-width sidebar row that isn't a tab (New Tab). -->
+  <Style x:Key="SidebarRowButton" TargetType="Button">
+    <Setter Property="Height" Value="36" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="Padding" Value="10,0" />
+    <Setter Property="Foreground" Value="{ThemeResource ArcTextSecondary}" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Grid x:Name="Root" Background="Transparent">
+            <VisualStateManager.VisualStateGroups>
+              <VisualStateGroup x:Name="CommonStates">
+                <VisualState x:Name="Normal" />
+                <VisualState x:Name="PointerOver">
+                  <VisualState.Setters><Setter Target="Plate.Background" Value="{ThemeResource ArcSidebarHover}" /></VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Pressed">
+                  <VisualState.Setters><Setter Target="Plate.Background" Value="{ThemeResource ArcSidebarActive}" /></VisualState.Setters>
+                </VisualState>
+              </VisualStateGroup>
+            </VisualStateManager.VisualStateGroups>
+            <Border x:Name="Plate" CornerRadius="{TemplateBinding CornerRadius}" Background="Transparent" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}" />
+            </Border>
+          </Grid>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- The URL pill: translucent white that picks up the space tint. -->
+  <Style x:Key="PillButton" TargetType="Button">
+    <Setter Property="Height" Value="34" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="Padding" Value="12,0,34,0" />
+    <Setter Property="Foreground" Value="{ThemeResource ArcTextPrimary}" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Grid x:Name="Root" Background="Transparent">
+            <VisualStateManager.VisualStateGroups>
+              <VisualStateGroup x:Name="CommonStates">
+                <VisualState x:Name="Normal" />
+                <VisualState x:Name="PointerOver">
+                  <VisualState.Setters><Setter Target="Plate.Background" Value="{ThemeResource ArcSidebarPillHover}" /></VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Pressed">
+                  <VisualState.Setters><Setter Target="Plate.Background" Value="{ThemeResource ArcSidebarPillHover}" /></VisualState.Setters>
+                </VisualState>
+              </VisualStateGroup>
+            </VisualStateManager.VisualStateGroups>
+            <Border x:Name="Plate" CornerRadius="{TemplateBinding CornerRadius}" Background="{ThemeResource ArcSidebarPill}" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}" />
+            </Border>
+          </Grid>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- Tab rows: 36 high, radius 8, quiet until hovered; the selected row is a lighter plate. -->
+  <Style x:Key="SidebarListItem" TargetType="ListViewItem">
+    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="Height" Value="36" />
+    <Setter Property="Margin" Value="0,1" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{ThemeResource ArcRowText}" />
+    <Setter Property="UseSystemFocusVisuals" Value="False" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ListViewItem">
+          <ListViewItemPresenter
+              Padding="{TemplateBinding Padding}"
+              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+              Foreground="{TemplateBinding Foreground}"
+              CornerRadius="8"
+              SelectionIndicatorVisualEnabled="False"
+              SelectionCheckMarkVisualEnabled="False"
+              FocusBorderBrush="Transparent"
+              FocusSecondaryBorderBrush="Transparent"
+              PlaceholderBackground="Transparent"
+              PointerOverBackground="{ThemeResource ArcSidebarHover}"
+              PressedBackground="{ThemeResource ArcSidebarHover}"
+              SelectedBackground="{ThemeResource ArcSidebarActive}"
+              SelectedPointerOverBackground="{ThemeResource ArcSidebarActive}"
+              SelectedPressedBackground="{ThemeResource ArcSidebarActive}"
+              SelectedForeground="{ThemeResource ArcTextPrimary}"
+              PointerOverForeground="{ThemeResource ArcRowText}" />
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- Favorite tiles: 44 high, radius 10, a hairline ring marks the open one. -->
+  <Style x:Key="SidebarGridItem" TargetType="GridViewItem">
+    <Setter Property="Width" Value="115" />
+    <Setter Property="Height" Value="44" />
+    <Setter Property="Margin" Value="0,0,6,6" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="UseSystemFocusVisuals" Value="False" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="GridViewItem">
+          <ListViewItemPresenter
+              Padding="{TemplateBinding Padding}"
+              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+              Background="{ThemeResource ArcSidebarTile}"
+              BorderThickness="1"
+              BorderBrush="Transparent"
+              SelectedBorderThickness="1"
+              SelectedBorderBrush="{ThemeResource ArcSelectionRing}"
+              CornerRadius="10"
+              SelectionIndicatorVisualEnabled="False"
+              SelectionCheckMarkVisualEnabled="False"
+              FocusBorderBrush="Transparent"
+              FocusSecondaryBorderBrush="Transparent"
+              PlaceholderBackground="Transparent"
+              PointerOverBackground="{ThemeResource ArcSidebarTileHover}"
+              PressedBackground="{ThemeResource ArcSidebarTileHover}"
+              SelectedBackground="{ThemeResource ArcSidebarActive}"
+              SelectedPointerOverBackground="{ThemeResource ArcSidebarActive}"
+              SelectedPressedBackground="{ThemeResource ArcSidebarActive}" />
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+</ResourceDictionary>

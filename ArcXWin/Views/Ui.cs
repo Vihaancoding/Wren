@@ -15,16 +15,36 @@ public static class Ui
 
     public static SolidColorBrush Brush(string hex, byte alpha = 255) => new(Parse(hex, alpha));
 
-    /// <summary>The sidebar wash: a soft gradient of the space's color fading to the normal surface.</summary>
-    public static LinearGradientBrush SpaceWash(string hex) => new()
+    /// <summary>
+    /// The window wash, ported from DS.Tint: the space color (saturation x0.9) fades along a smoothstep
+    /// curve from a strong top to a quiet bottom. Dark mode is stronger and gets a darkening shade at the bottom.
+    /// </summary>
+    public static LinearGradientBrush SpaceWash(string hex, bool dark)
     {
-        StartPoint = new(0, 0),
-        EndPoint = new(0, 1),
-        GradientStops =
+        var c = Parse(hex);
+        // Mute the color: scale saturation by 0.9.
+        double r = c.R / 255.0, g = c.G / 255.0, b = c.B / 255.0;
+        var max = Math.Max(r, Math.Max(g, b));
+        double Mute(double v) => max - (max - v) * 0.9;
+        var tinted = Color.FromArgb(255, (byte)(Mute(r) * 255), (byte)(Mute(g) * 255), (byte)(Mute(b) * 255));
+
+        double top = dark ? 0.38 : 0.26, bottom = dark ? 0.16 : 0.10;
+        var brush = new LinearGradientBrush { StartPoint = new(0, 0), EndPoint = new(0, 1) };
+        const int steps = 8;
+        for (var i = 0; i <= steps; i++)
         {
-            new GradientStop { Color = Parse(hex, 70), Offset = 0 },
-            new GradientStop { Color = Parse(hex, 18), Offset = 0.55 },
-            new GradientStop { Color = Parse(hex, 6), Offset = 1 },
+            var t = (double)i / steps;
+            var eased = t * t * (3 - 2 * t);
+            var a = top + (bottom - top) * eased;
+            var col = tinted;
+            if (dark)
+            {
+                // Depth instead of flat color: shade toward black near the bottom.
+                var shade = 0.20 * eased;
+                col = Color.FromArgb(255, (byte)(tinted.R * (1 - shade)), (byte)(tinted.G * (1 - shade)), (byte)(tinted.B * (1 - shade)));
+            }
+            brush.GradientStops.Add(new GradientStop { Color = Color.FromArgb((byte)(a * 255), col.R, col.G, col.B), Offset = t });
         }
-    };
+        return brush;
+    }
 }

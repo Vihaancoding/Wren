@@ -20,7 +20,7 @@ public sealed partial class MainWindow
         RebuildPinnedView();
         SpaceIcon.Text = s.Icon;
         SpaceName.Text = s.Name;
-        Sidebar.Background = Ui.SpaceWash(s.ColorHex);
+        Root.Background = Ui.SpaceWash(s.ColorHex, Application.Current.RequestedTheme == ApplicationTheme.Dark);
         SpaceMenuBtn.Flyout = BuildSpaceMenu();
         RebuildSpaceBar();
         UpdateSectionVisibility();
@@ -53,10 +53,10 @@ public sealed partial class MainWindow
             var current = s == _space;
             var b = new Button
             {
-                Content = new TextBlock { Text = s.Icon, FontSize = 16 },
-                Width = 36, Height = 32, Padding = new Thickness(0), CornerRadius = new CornerRadius(10),
-                Background = current ? Ui.Brush(s.ColorHex, 70) : new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent),
-                BorderThickness = new Thickness(0)
+                Content = new TextBlock { Text = s.Icon, FontSize = 14 },
+                Style = (Style)Application.Current.Resources["ToolbarButton"],
+                FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Segoe UI Emoji"),
+                Background = current ? (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["ArcSidebarActive"] : new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent)
             };
             ToolTipService.SetToolTip(b, $"{s.Name}  (Alt+{_spaces.IndexOf(s) + 1})");
             b.Click += (_, _) => { if (space != _space) _ = ActivateSpaceAsync(space); };
@@ -64,7 +64,7 @@ public sealed partial class MainWindow
             b.AllowDrop = true;
             b.DragOver += (_, ev) => ev.AcceptedOperation = _dragTab is not null && space != _space ? Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move : Windows.ApplicationModel.DataTransfer.DataPackageOperation.None;
             b.DragEnter += (_, _) => { if (_dragTab is not null && space != _space) b.Background = Ui.Brush(space.ColorHex, 110); };
-            b.DragLeave += (_, _) => b.Background = space == _space ? Ui.Brush(space.ColorHex, 70) : new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
+            b.DragLeave += (_, _) => b.Background = space == _space ? (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["ArcSidebarActive"] : new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
             b.Drop += async (_, ev) =>
             {
                 ev.Handled = true;
@@ -83,11 +83,9 @@ public sealed partial class MainWindow
             b.ContextFlyout = menu;
             SpaceBar.Children.Add(b);
         }
-        var add = new Button { Content = "+", Width = 32, Height = 32, Padding = new Thickness(0), Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent), BorderThickness = new Thickness(0) };
-        ToolTipService.SetToolTip(add, "New Space");
-        add.Click += async (_, _) => await NewSpaceAsync();
-        SpaceBar.Children.Add(add);
     }
+
+    private async void NewSpace_Click(object sender, RoutedEventArgs e) => await NewSpaceAsync();
 
     private MenuFlyout BuildSpaceMenu()
     {
@@ -99,6 +97,7 @@ public sealed partial class MainWindow
         Add("Tidy tabs", () => Tidy_Click(this, null!));
         Add("Clear tabs", () => Clear_Click(this, null!));
         Add("Show archive", () => ShowCommandBar(newTab: false, initial: ">archive"));
+        Add("Settings...", () => Settings_Click(this, null!));
         m.Items.Add(new MenuFlyoutSeparator());
         Add("Delete Space", async () => await DeleteSpaceAsync(_space));
         return m;

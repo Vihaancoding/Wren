@@ -36,6 +36,12 @@ public sealed partial class MainWindow : Window
     {
         InitializeComponent();
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1360, 860));
+        // Like the Mac window: translucent material under the sidebar, the page on a rounded panel.
+        SystemBackdrop = new Microsoft.UI.Xaml.Media.MicaBackdrop();
+        ExtendsContentIntoTitleBar = true;
+        SetTitleBar(TitleStrip);
+        AppWindow.TitleBar.ButtonBackgroundColor = Microsoft.UI.Colors.Transparent;
+        AppWindow.TitleBar.ButtonInactiveBackgroundColor = Microsoft.UI.Colors.Transparent;
 
         var (profiles, spaces, current) = WorkspaceStore.Load();
         _profiles = profiles;
