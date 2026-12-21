@@ -84,6 +84,8 @@ That is partly by construction. Option A was usually the incumbent `ArcXWin` cho
 
 ## Build order, one screen at a time
 
+> **Superseded:** this order assumed reuse of `ArcXWin`. The from-scratch plan in [`windows-build-plan.md`](windows-build-plan.md) replaces it.
+
 The order follows the priority of the gap list in spec §6. Each step ends with a side-by-side screenshot check against the Mac numbers in the cited sections. "Item N" refers to the numbered items in spec §6.
 
 **Step 0 — Groundwork (no visible screen).**
