@@ -158,5 +158,5 @@ public class PersistenceTests
     }
 
     private static bool JsonEquals(string a, string b) =>
-        JsonElement.DeepEquals(JsonDocument.Parse(a).RootElement, JsonDocument.Parse(b).RootElement);
+        JsonElement.DeepEquals(JsonElement.Parse(a), JsonElement.Parse(b));
 }

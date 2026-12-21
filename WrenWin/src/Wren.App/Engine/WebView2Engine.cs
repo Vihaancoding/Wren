@@ -256,7 +256,7 @@ public sealed class WebView2Engine : IWebEngine
         core.HistoryChanged += (_, _) => { tab.CanGoBack = core.CanGoBack; tab.CanGoForward = core.CanGoForward; };
         core.NavigationStarting += (_, _) => { tab.IsLoading = true; tab.Progress = 0.1; };
         core.ContentLoading += (_, _) => tab.Progress = 0.5;
-        core.NavigationCompleted += (_, e) =>
+        core.NavigationCompleted += (sender, e) =>
         {
             tab.IsLoading = false;
             tab.Progress = 1;
