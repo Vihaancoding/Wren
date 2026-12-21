@@ -494,6 +494,9 @@ struct CommandBarView: View {
         add("Show Welcome Tour", "hand.wave", nil, keywords: "onboarding tutorial intro guide help getting started") {
             state.showOnboarding()
         }
+        add("What’s New in Wren", "sparkles", nil, keywords: "changelog release notes updates new features tour") {
+            state.showWhatsNew()
+        }
         add("Add Extension…", "puzzlepiece.extension", nil, keywords: "install chrome safari plugin addon") {
             state.extensions.chooseAndInstall()
         }

@@ -111,6 +111,10 @@ final class BrowserState: ObservableObject {
     @Published var sidebarHolds: Set<String> = []
     /// Whether the tour has been seen, and how it ended. Tests replace it with a throwaway store.
     var onboardingProgress = OnboardingProgress(defaults: BrowserState.preferences)
+    /// The releases the What's New card is showing; empty when it is closed (see `BrowserState+WhatsNew.swift`).
+    @Published var whatsNewReleases: [WhatsNewRelease] = []
+    /// The last version whose What's New was shown. Tests replace it with a throwaway store.
+    var whatsNewProgress = WhatsNewProgress(defaults: BrowserState.preferences)
     /// Update checks against GitHub Releases (see `BrowserState+Updates.swift`).
     let updates = UpdateController(defaults: BrowserState.preferences)
     /// The ArcX import window's choices (folders, what was read). Kept here so closing the window
@@ -303,6 +307,7 @@ final class BrowserState: ObservableObject {
         screenTimeTracker.start()
         launchBriefingIfDue()
         showOnboardingIfFirstRun()
+        showWhatsNewIfUpdated()
         scheduleAutomaticUpdateCheck()
         swipe.start()
         if !UITestSupport.isActive { fullScreenEscape.start(state: self) }

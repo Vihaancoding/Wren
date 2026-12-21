@@ -160,6 +160,7 @@ struct BrowserCommands: Commands {
 
         CommandGroup(replacing: .help) {
             Button("Welcome Tour") { state.showOnboarding() }
+            Button("What’s New in Wren") { state.showWhatsNew() }
         }
 
         CommandGroup(after: .windowArrangement) {

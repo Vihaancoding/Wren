@@ -114,6 +114,10 @@ struct BrowserWindowView: View {
                 if state.onboardingVisible {
                     OnboardingView()
                         .transition(.opacity)
+                } else if !state.whatsNewReleases.isEmpty {
+                    WhatsNewView(releases: state.whatsNewReleases)
+                        .id(state.whatsNewReleases.map(\.version))
+                        .transition(.opacity)
                 }
 
                 // Waits while the Welcome Tour or the command bar is showing.

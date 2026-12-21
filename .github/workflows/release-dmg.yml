@@ -39,6 +39,10 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "release=$RELEASE" >> "$GITHUB_OUTPUT"
+          # A release should say what changed: What's New shows it to people after they update.
+          if ! grep -q "version: \"$VERSION\"" Wren/Support/WhatsNew.swift; then
+            echo "::warning::Wren/Support/WhatsNew.swift has no entry for $VERSION, so people updating to it will not see what changed."
+          fi
 
       - name: Select newest Xcode
         run: |
