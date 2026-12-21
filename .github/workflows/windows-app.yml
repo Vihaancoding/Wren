@@ -1,0 +1,48 @@
+name: Wren Windows app
+
+on:
+  push:
+    paths:
+      - "WrenWin/**"
+      - ".github/workflows/windows-app.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [x64, ARM64]
+    defaults:
+      run:
+        working-directory: WrenWin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Core tests
+        if: matrix.platform == 'x64'
+        run: dotnet test Wren.Windows.slnx
+      - name: Build and publish the app
+        shell: pwsh
+        run: |
+          $rid = if ('${{ matrix.platform }}' -eq 'x64') { 'win-x64' } else { 'win-arm64' }
+          dotnet publish src/Wren.App/Wren.App.csproj -c Release -p:Platform=${{ matrix.platform }} -r $rid -o out/$rid 2>&1 | Tee-Object build.log
+          if ($LASTEXITCODE -ne 0) {
+            # Surface compiler errors as annotations, readable through the API.
+            Select-String -Path build.log -Pattern 'error ' | Select-Object -First 25 | ForEach-Object {
+              $line = $_.Line; if ($line.Length -gt 900) { $line = $line.Substring(0, 900) }
+              Write-Output "::error::$line"
+            }
+            exit 1
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Wren-Windows-${{ matrix.platform }}
+          path: WrenWin/out/
+          if-no-files-found: error

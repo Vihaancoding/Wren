@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from Wren/Support/DesignSystem.swift. Alpha = round(opacity*255); grey byte = round(white*255). -->
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- DesignSystem.swift:97-143 (DS.Palette). Light = `light:` arg, Dark = `dark:` arg of dynamic(). -->
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Light">
+      <Color x:Key="WrenColor.content">#FFFFFFFF</Color><!-- DesignSystem.swift:98 -->
+      <SolidColorBrush x:Key="WrenBrush.content" Color="{StaticResource WrenColor.content}"/>
+      <Color x:Key="WrenColor.floating">#FFFEFEFE</Color><!-- DesignSystem.swift:99 -->
+      <SolidColorBrush x:Key="WrenBrush.floating" Color="{StaticResource WrenColor.floating}"/>
+      <Color x:Key="WrenColor.floatingEdge">#24000000</Color><!-- DesignSystem.swift:102 -->
+      <SolidColorBrush x:Key="WrenBrush.floatingEdge" Color="{StaticResource WrenColor.floatingEdge}"/>
+      <Color x:Key="WrenColor.textPrimary">#FF1F1F1F</Color><!-- DesignSystem.swift:103 -->
+      <SolidColorBrush x:Key="WrenBrush.textPrimary" Color="{StaticResource WrenColor.textPrimary}"/>
+      <Color x:Key="WrenColor.rowText">#FF383838</Color><!-- DesignSystem.swift:105 -->
+      <SolidColorBrush x:Key="WrenBrush.rowText" Color="{StaticResource WrenColor.rowText}"/>
+      <Color x:Key="WrenColor.textSecondary">#FF616161</Color><!-- DesignSystem.swift:108 -->
+      <SolidColorBrush x:Key="WrenBrush.textSecondary" Color="{StaticResource WrenColor.textSecondary}"/>
+      <Color x:Key="WrenColor.textTertiary">#FF808080</Color><!-- DesignSystem.swift:109 -->
+      <SolidColorBrush x:Key="WrenBrush.textTertiary" Color="{StaticResource WrenColor.textTertiary}"/>
+      <Color x:Key="WrenColor.itemSelected">#13000000</Color><!-- DesignSystem.swift:110 -->
+      <SolidColorBrush x:Key="WrenBrush.itemSelected" Color="{StaticResource WrenColor.itemSelected}"/>
+      <Color x:Key="WrenColor.itemHover">#0A000000</Color><!-- DesignSystem.swift:111 -->
+      <SolidColorBrush x:Key="WrenBrush.itemHover" Color="{StaticResource WrenColor.itemHover}"/>
+      <Color x:Key="WrenColor.fill">#0D000000</Color><!-- DesignSystem.swift:112 -->
+      <SolidColorBrush x:Key="WrenBrush.fill" Color="{StaticResource WrenColor.fill}"/>
+      <Color x:Key="WrenColor.hairline">#14000000</Color><!-- DesignSystem.swift:113 -->
+      <SolidColorBrush x:Key="WrenBrush.hairline" Color="{StaticResource WrenColor.hairline}"/>
+      <Color x:Key="WrenColor.shadow">#14000000</Color><!-- DesignSystem.swift:114 -->
+      <SolidColorBrush x:Key="WrenBrush.shadow" Color="{StaticResource WrenColor.shadow}"/>
+      <Color x:Key="WrenColor.sidebarPill">#6BFFFFFF</Color><!-- DesignSystem.swift:117 -->
+      <SolidColorBrush x:Key="WrenBrush.sidebarPill" Color="{StaticResource WrenColor.sidebarPill}"/>
+      <Color x:Key="WrenColor.sidebarTile">#57FFFFFF</Color><!-- DesignSystem.swift:118 -->
+      <SolidColorBrush x:Key="WrenBrush.sidebarTile" Color="{StaticResource WrenColor.sidebarTile}"/>
+      <Color x:Key="WrenColor.sidebarTileHover">#80FFFFFF</Color><!-- DesignSystem.swift:119 -->
+      <SolidColorBrush x:Key="WrenBrush.sidebarTileHover" Color="{StaticResource WrenColor.sidebarTileHover}"/>
+      <Color x:Key="WrenColor.sidebarActive">#B8FFFFFF</Color><!-- DesignSystem.swift:120 -->
+      <SolidColorBrush x:Key="WrenBrush.sidebarActive" Color="{StaticResource WrenColor.sidebarActive}"/>
+      <Color x:Key="WrenColor.sidebarHover">#47FFFFFF</Color><!-- DesignSystem.swift:121 -->
+      <SolidColorBrush x:Key="WrenBrush.sidebarHover" Color="{StaticResource WrenColor.sidebarHover}"/>
+      <Color x:Key="WrenColor.selectionRing">#47000000</Color><!-- DesignSystem.swift:123 -->
+      <SolidColorBrush x:Key="WrenBrush.selectionRing" Color="{StaticResource WrenColor.selectionRing}"/>
+      <Color x:Key="WrenColor.sidebarDivider">#17000000</Color><!-- DesignSystem.swift:124 -->
+      <SolidColorBrush x:Key="WrenBrush.sidebarDivider" Color="{StaticResource WrenColor.sidebarDivider}"/>
+      <Color x:Key="WrenColor.placeholder">#FF4D4D4D</Color><!-- DesignSystem.swift:126 -->
+      <SolidColorBrush x:Key="WrenBrush.placeholder" Color="{StaticResource WrenColor.placeholder}"/>
+      <Color x:Key="WrenColor.iconDisabled">#FFA8A8A8</Color><!-- DesignSystem.swift:128 -->
+      <SolidColorBrush x:Key="WrenBrush.iconDisabled" Color="{StaticResource WrenColor.iconDisabled}"/>
+      <Color x:Key="WrenColor.notification">#FFF54545</Color><!-- DesignSystem.swift:129 -->
+      <SolidColorBrush x:Key="WrenBrush.notification" Color="{StaticResource WrenColor.notification}"/>
+      <Color x:Key="WrenColor.privateTint">#FF544FC7</Color><!-- DesignSystem.swift:132 -->
+      <SolidColorBrush x:Key="WrenBrush.privateTint" Color="{StaticResource WrenColor.privateTint}"/>
+      <Color x:Key="WrenColor.privateWash">#1A544FC7</Color><!-- DesignSystem.swift:135 -->
+      <SolidColorBrush x:Key="WrenBrush.privateWash" Color="{StaticResource WrenColor.privateWash}"/>
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="Dark">
+      <Color x:Key="WrenColor.content">#FF222222</Color><!-- DesignSystem.swift:98 -->
+      <SolidColorBrush x:Key="WrenBrush.content" Color="{StaticResource WrenColor.content}"/>
+      <Color x:Key="WrenColor.floating">#FF2B2B2B</Color><!-- DesignSystem.swift:99 -->
+      <SolidColorBrush x:Key="WrenBrush.floating" Color="{StaticResource WrenColor.floating}"/>
+      <Color x:Key="WrenColor.floatingEdge">#24FFFFFF</Color><!-- DesignSystem.swift:102 -->
+      <SolidColorBrush x:Key="WrenBrush.floatingEdge" Color="{StaticResource WrenColor.floatingEdge}"/>
+      <Color x:Key="WrenColor.textPrimary">#FFEDEDED</Color><!-- DesignSystem.swift:103 -->
+      <SolidColorBrush x:Key="WrenBrush.textPrimary" Color="{StaticResource WrenColor.textPrimary}"/>
+      <Color x:Key="WrenColor.rowText">#FFD6D6D6</Color><!-- DesignSystem.swift:105 -->
+      <SolidColorBrush x:Key="WrenBrush.rowText" Color="{StaticResource WrenColor.rowText}"/>
+      <Color x:Key="WrenColor.textSecondary">#FFA8A8A8</Color><!-- DesignSystem.swift:108 -->
+      <SolidColorBrush x:Key="WrenBrush.textSecondary" Color="{StaticResource WrenColor.textSecondary}"/>
+      <Color x:Key="WrenColor.textTertiary">#FF8C8C8C</Color><!-- DesignSystem.swift:109 -->
+      <SolidColorBrush x:Key="WrenBrush.textTertiary" Color="{StaticResource WrenColor.textTertiary}"/>
+      <Color x:Key="WrenColor.itemSelected">#1AFFFFFF</Color><!-- DesignSystem.swift:110 -->
+      <SolidColorBrush x:Key="WrenBrush.itemSelected" Color="{StaticResource WrenColor.itemSelected}"/>
+      <Color x:Key="WrenColor.itemHover">#0EFFFFFF</Color><!-- DesignSystem.swift:111 -->
+      <SolidColorBrush x:Key="WrenBrush.itemHover" Color="{StaticResource WrenColor.itemHover}"/>
+      <Color x:Key="WrenColor.fill">#12FFFFFF</Color><!-- DesignSystem.swift:112 -->
+      <SolidColorBrush x:Key="WrenBrush.fill" Color="{StaticResource WrenColor.fill}"/>
+      <Color x:Key="WrenColor.hairline">#14FFFFFF</Color><!-- DesignSystem.swift:113 -->
+      <SolidColorBrush x:Key="WrenBrush.hairline" Color="{StaticResource WrenColor.hairline}"/>
+      <Color x:Key="WrenColor.shadow">#59000000</Color><!-- DesignSystem.swift:114 -->
+      <SolidColorBrush x:Key="WrenBrush.shadow" Color="{StaticResource WrenColor.shadow}"/>
+      <Color x:Key="WrenColor.sidebarPill">#17FFFFFF</Color><!-- DesignSystem.swift:117 -->
+      <SolidColorBrush x:Key="WrenBrush.sidebarPill" Color="{StaticResource WrenColor.sidebarPill}"/>
+      <Color x:Key="WrenColor.sidebarTile">#12FFFFFF</Color><!-- DesignSystem.swift:118 -->
+      <SolidColorBrush x:Key="WrenBrush.sidebarTile" Color="{StaticResource WrenColor.sidebarTile}"/>
+      <Color x:Key="WrenColor.sidebarTileHover">#1CFFFFFF</Color><!-- DesignSystem.swift:119 -->
+      <SolidColorBrush x:Key="WrenBrush.sidebarTileHover" Color="{StaticResource WrenColor.sidebarTileHover}"/>
+      <Color x:Key="WrenColor.sidebarActive">#24FFFFFF</Color><!-- DesignSystem.swift:120 -->
+      <SolidColorBrush x:Key="WrenBrush.sidebarActive" Color="{StaticResource WrenColor.sidebarActive}"/>
+      <Color x:Key="WrenColor.sidebarHover">#0FFFFFFF</Color><!-- DesignSystem.swift:121 -->
+      <SolidColorBrush x:Key="WrenBrush.sidebarHover" Color="{StaticResource WrenColor.sidebarHover}"/>
+      <Color x:Key="WrenColor.selectionRing">#57FFFFFF</Color><!-- DesignSystem.swift:123 -->
+      <SolidColorBrush x:Key="WrenBrush.selectionRing" Color="{StaticResource WrenColor.selectionRing}"/>
+      <Color x:Key="WrenColor.sidebarDivider">#17FFFFFF</Color><!-- DesignSystem.swift:124 -->
+      <SolidColorBrush x:Key="WrenBrush.sidebarDivider" Color="{StaticResource WrenColor.sidebarDivider}"/>
+      <Color x:Key="WrenColor.placeholder">#FFBDBDBD</Color><!-- DesignSystem.swift:126 -->
+      <SolidColorBrush x:Key="WrenBrush.placeholder" Color="{StaticResource WrenColor.placeholder}"/>
+      <Color x:Key="WrenColor.iconDisabled">#FF666666</Color><!-- DesignSystem.swift:128 -->
+      <SolidColorBrush x:Key="WrenBrush.iconDisabled" Color="{StaticResource WrenColor.iconDisabled}"/>
+      <Color x:Key="WrenColor.notification">#FFF54545</Color><!-- DesignSystem.swift:129 -->
+      <SolidColorBrush x:Key="WrenBrush.notification" Color="{StaticResource WrenColor.notification}"/>
+      <Color x:Key="WrenColor.privateTint">#FFA8A6FF</Color><!-- DesignSystem.swift:132 -->
+      <SolidColorBrush x:Key="WrenBrush.privateTint" Color="{StaticResource WrenColor.privateTint}"/>
+      <Color x:Key="WrenColor.privateWash">#2E8C8AFA</Color><!-- DesignSystem.swift:135 -->
+      <SolidColorBrush x:Key="WrenBrush.privateWash" Color="{StaticResource WrenColor.privateWash}"/>
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+
+  <!-- DesignSystem.swift:8-17 (DS.Spacing) -->
+      <x:Double x:Key="Wren.Spacing.xxs">4</x:Double>
+      <x:Double x:Key="Wren.Spacing.xs">8</x:Double>
+      <x:Double x:Key="Wren.Spacing.sm">12</x:Double>
+      <x:Double x:Key="Wren.Spacing.md">16</x:Double>
+      <x:Double x:Key="Wren.Spacing.lg">20</x:Double>
+      <x:Double x:Key="Wren.Spacing.xl">24</x:Double>
+      <x:Double x:Key="Wren.Spacing.xxl">32</x:Double>
+      <x:Double x:Key="Wren.Spacing.xxxl">40</x:Double>
+
+  <!-- DesignSystem.swift:21-26 (DS.Radius) -->
+      <x:Double x:Key="Wren.Radius.control">6</x:Double>
+      <CornerRadius x:Key="Wren.CornerRadius.control">6</CornerRadius><!-- DesignSystem.swift:22 -->
+      <x:Double x:Key="Wren.Radius.item">8</x:Double>
+      <CornerRadius x:Key="Wren.CornerRadius.item">8</CornerRadius><!-- DesignSystem.swift:23 -->
+      <x:Double x:Key="Wren.Radius.panel">12</x:Double>
+      <CornerRadius x:Key="Wren.CornerRadius.panel">12</CornerRadius><!-- DesignSystem.swift:24 -->
+      <x:Double x:Key="Wren.Radius.floating">16</x:Double>
+      <CornerRadius x:Key="Wren.CornerRadius.floating">16</CornerRadius><!-- DesignSystem.swift:25 -->
+
+  <!-- DesignSystem.swift:30-37 (DS.Icon glyph sizes; toolbar glyphs are weight medium per spec) -->
+      <x:Double x:Key="Wren.Icon.toolbar">13</x:Double>
+      <x:Double x:Key="Wren.Icon.inline">12</x:Double>
+      <x:Double x:Key="Wren.Icon.micro">9</x:Double>
+
+  <!-- DesignSystem.swift:41-73 (DS.Sidebar). rowRadius = Radius.item (:52). favoritesLimit = min(134, max(96, sidebarHeight*0.24)) (:64-66). widthKey = "sidebarWidth" (:43) -->
+      <x:Double x:Key="Wren.Sidebar.defaultWidth">264</x:Double>
+      <x:Double x:Key="Wren.Sidebar.minWidth">224</x:Double>
+      <x:Double x:Key="Wren.Sidebar.maxWidth">420</x:Double>
+      <x:Double x:Key="Wren.Sidebar.rowHeight">36</x:Double>
+      <x:Double x:Key="Wren.Sidebar.rowSpacing">2</x:Double>
+      <x:Double x:Key="Wren.Sidebar.gap">10</x:Double>
+      <x:Double x:Key="Wren.Sidebar.rowPadding">10</x:Double>
+      <x:Double x:Key="Wren.Sidebar.rowRadius">8</x:Double>
+      <x:Double x:Key="Wren.Sidebar.pillHeight">34</x:Double>
+      <x:Double x:Key="Wren.Sidebar.pillRadius">10</x:Double>
+      <x:Double x:Key="Wren.Sidebar.tileHeight">44</x:Double>
+      <x:Double x:Key="Wren.Sidebar.tileRadius">10</x:Double>
+      <x:Double x:Key="Wren.Sidebar.tileColumns">2</x:Double>
+      <x:Double x:Key="Wren.Sidebar.favoritesMinHeight">96</x:Double>
+      <x:Double x:Key="Wren.Sidebar.favoritesMaxHeight">134</x:Double>
+      <x:Double x:Key="Wren.Sidebar.favoritesHeightFraction">0.24</x:Double>
+      <x:Double x:Key="Wren.Sidebar.favicon">16</x:Double>
+      <x:Double x:Key="Wren.Sidebar.tileFavicon">20</x:Double>
+      <x:Double x:Key="Wren.Sidebar.iconButton">28</x:Double>
+      <x:Double x:Key="Wren.Sidebar.pillButton">26</x:Double>
+      <CornerRadius x:Key="Wren.CornerRadius.sidebarRow">8</CornerRadius>
+      <CornerRadius x:Key="Wren.CornerRadius.sidebarPill">10</CornerRadius>
+      <CornerRadius x:Key="Wren.CornerRadius.sidebarTile">10</CornerRadius>
+      <Thickness x:Key="Wren.Thickness.sidebarRowPadding">10,0,10,0</Thickness>
+      <Thickness x:Key="Wren.Thickness.sidebarGap">10</Thickness>
+
+  <!-- DesignSystem.swift:75-93 (DS.Font): sizes in px; weights: Wren.FontWeight.* -->
+      <x:Double x:Key="Wren.FontSize.largeTitle">30</x:Double><!-- DesignSystem.swift:76 -->
+      <x:String x:Key="Wren.FontWeight.largeTitle">SemiBold</x:String>
+      <x:Double x:Key="Wren.FontSize.title">17</x:Double><!-- DesignSystem.swift:77 -->
+      <x:String x:Key="Wren.FontWeight.title">Medium</x:String>
+      <x:Double x:Key="Wren.FontSize.sectionHeader">11</x:Double><!-- DesignSystem.swift:78 -->
+      <x:String x:Key="Wren.FontWeight.sectionHeader">SemiBold</x:String>
+      <x:Double x:Key="Wren.FontSize.row">13</x:Double><!-- DesignSystem.swift:79 -->
+      <x:String x:Key="Wren.FontWeight.row">Normal</x:String>
+      <x:Double x:Key="Wren.FontSize.rowEmphasized">13</x:Double><!-- DesignSystem.swift:80 -->
+      <x:String x:Key="Wren.FontWeight.rowEmphasized">Medium</x:String>
+      <x:Double x:Key="Wren.FontSize.body">13</x:Double><!-- DesignSystem.swift:81 -->
+      <x:String x:Key="Wren.FontWeight.body">Normal</x:String>
+      <x:Double x:Key="Wren.FontSize.secondary">11.5</x:Double><!-- DesignSystem.swift:82 -->
+      <x:String x:Key="Wren.FontWeight.secondary">Normal</x:String>
+      <x:Double x:Key="Wren.FontSize.input">19</x:Double><!-- DesignSystem.swift:83 -->
+      <x:String x:Key="Wren.FontWeight.input">Normal</x:String>
+      <x:Double x:Key="Wren.FontSize.shortcut">11</x:Double><!-- DesignSystem.swift:84 -->
+      <x:String x:Key="Wren.FontWeight.shortcut">Medium</x:String>
+      <x:Double x:Key="Wren.FontSize.tabTitle">13</x:Double><!-- DesignSystem.swift:87 -->
+      <x:String x:Key="Wren.FontWeight.tabTitle">Normal</x:String>
+      <x:Double x:Key="Wren.FontSize.tabTitleSelected">13</x:Double><!-- DesignSystem.swift:88 -->
+      <x:String x:Key="Wren.FontWeight.tabTitleSelected">Medium</x:String>
+      <x:Double x:Key="Wren.FontSize.spaceHeader">13</x:Double><!-- DesignSystem.swift:89 -->
+      <x:String x:Key="Wren.FontWeight.spaceHeader">SemiBold</x:String>
+      <x:Double x:Key="Wren.FontSize.address">13</x:Double><!-- DesignSystem.swift:90 -->
+      <x:String x:Key="Wren.FontWeight.address">Medium</x:String>
+      <x:Double x:Key="Wren.FontSize.sidebarSecondary">12</x:Double><!-- DesignSystem.swift:91 -->
+      <x:String x:Key="Wren.FontWeight.sidebarSecondary">Normal</x:String>
+      <x:Double x:Key="Wren.FontSize.sidebarAction">11.5</x:Double><!-- DesignSystem.swift:92 -->
+      <x:String x:Key="Wren.FontWeight.sidebarAction">Normal</x:String>
+      <!-- shortcut is monospaced (:84): use Cascadia Mono / Consolas -->
+      <x:Double x:Key="Wren.SectionHeader.Tracking">0.6</x:Double><!-- DesignSystem.swift:228 (SwiftUI tracking pt; XAML CharacterSpacing = 0.6/11*1000 = 55) -->
+      <x:Double x:Key="Wren.SectionHeader.CharacterSpacing">55</x:Double>
+      <x:Double x:Key="Wren.EmptyState.GlyphSize">22</x:Double><!-- DesignSystem.swift:243 -->
+      <x:Double x:Key="Wren.EmptyState.MaxWidth">280</x:Double><!-- DesignSystem.swift:257 -->
+
+  <!-- DesignSystem.swift:146-156 (DS.Tint) -->
+      <x:Double x:Key="Wren.Tint.topLight">0.26</x:Double><!-- DesignSystem.swift:147 -->
+      <x:Double x:Key="Wren.Tint.bottomLight">0.1</x:Double><!-- DesignSystem.swift:148 -->
+      <x:Double x:Key="Wren.Tint.topDark">0.38</x:Double><!-- DesignSystem.swift:149 -->
+      <x:Double x:Key="Wren.Tint.bottomDark">0.16</x:Double><!-- DesignSystem.swift:150 -->
+      <x:Double x:Key="Wren.Tint.saturation">0.9</x:Double><!-- DesignSystem.swift:154 -->
+      <x:Double x:Key="Wren.Tint.shadeDark">0.2</x:Double><!-- DesignSystem.swift:156 -->
+      <x:Int32 x:Key="Wren.Tint.gradientSteps">8</x:Int32><!-- DesignSystem.swift:169; smoothstep eased t*t*(3-2t) (:171-172) -->
+
+  <!-- DesignSystem.swift:202-207 (DS.Border) -->
+      <x:Double x:Key="Wren.Border.hairline">0.5</x:Double><!-- DesignSystem.swift:204 -->
+      <x:Double x:Key="Wren.Border.ring">1</x:Double><!-- DesignSystem.swift:206 -->
+      <Thickness x:Key="Wren.Thickness.hairline">0.5</Thickness>
+      <Thickness x:Key="Wren.Thickness.ring">1</Thickness>
+
+  <!-- DesignSystem.swift:311-323 FloatingSurface: shadow radius 24 (:314), y offset = radius/3 = 8 (:322); opacity comes from WrenColor.shadow alpha (light 0.08 / dark 0.35, :114) -->
+      <x:Double x:Key="Wren.Shadow.floating.radius">24</x:Double>
+      <x:Double x:Key="Wren.Shadow.floating.offsetY">8</x:Double>
+      <x:Double x:Key="Wren.Shadow.floating.opacityLight">0.08</x:Double>
+      <x:Double x:Key="Wren.Shadow.floating.opacityDark">0.35</x:Double>
+
+  <!-- DesignSystem.swift:264-306 SidebarTextButton -->
+      <x:Double x:Key="Wren.SidebarTextButton.height">24</x:Double><!-- (:292) -->
+      <x:Double x:Key="Wren.SidebarTextButton.iconOnlyMinWidth">26</x:Double><!-- (:291) -->
+      <x:Double x:Key="Wren.SidebarTextButton.iconTextSpacing">4</x:Double><!-- (:277) -->
+
+  <!-- DesignSystem.swift:336-345 horizontalEdgeFade default width -->
+      <x:Double x:Key="Wren.EdgeFade.width">10</x:Double>
+
+</ResourceDictionary>

@@ -111,7 +111,7 @@ The order follows the priority of the gap list in spec §6. Each step ends with 
 
 **Step 4 — Favorites as bookmarks, and tab lifecycle.**
 - Change favorites from tabs to bookmark records, with the active match, unread dot, ring, 8 gap, odd-tile span and drop zones (items 4 and 22).
-- Archive at launch only, a reopen stack of 50, and the Mac close-selection rule (item 16).
+- Archive at start-up and on each sleep sweep (only while a window is visible), a reopen stack of 50, and the Mac close-selection rule (item 16).
 - Test profile delete and wipe here.
 
 **Step 5 — Space bar, tint and auto-hide.**
