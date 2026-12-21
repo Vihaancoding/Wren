@@ -92,6 +92,19 @@ final class UpdateInPlaceTests: XCTestCase {
             expectedBundleID: "local.test.wren", publicKeyBase64: publicKeyBase64, workDirectory: root))
     }
 
+    func testExecutableBitsAreChecked() throws {
+        let file = root.appendingPathComponent("program")
+        try Data("#!/bin/sh\n".utf8).write(to: file)
+
+        // Missing execute bits are put back, so a sandboxed unzip that dropped them still installs.
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path)
+        XCTAssertTrue(UpdateInPlace.ensureExecutable(file))
+        let mode = (try FileManager.default.attributesOfItem(atPath: file.path)[.posixPermissions] as? NSNumber)?.uint16Value ?? 0
+        XCTAssertNotEqual(mode & 0o111, 0)
+
+        XCTAssertFalse(UpdateInPlace.ensureExecutable(root.appendingPathComponent("missing")))
+    }
+
     func testOnlyAppsInApplicationsCanReplaceThemselves() {
         let home = URL(fileURLWithPath: "/Users/someone")
         XCTAssertFalse(UpdateInPlace.canReplace(bundleURL: URL(fileURLWithPath: "/Volumes/Wren 1.2.0/Wren.app"), home: home))
