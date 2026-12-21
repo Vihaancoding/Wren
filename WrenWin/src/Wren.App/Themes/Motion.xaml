@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DesignSystem.swift:178-199 (DS.Motion). All curves are SwiftUI .easeOut / .easeInOut (not springs), no overshoot.
+     Core Animation timing functions: easeOut = cubic-bezier(0,0,0.58,1), easeInOut = cubic-bezier(0.42,0,0.58,1).
+     KeySpline strings are "x1,y1 x2,y2" (control points P1,P2; P0=(0,0), P3=(1,1)).
+     With "Reduce motion" on every curve becomes nil/instant (:181-185): honour UISettings.AnimationsEnabled. -->
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <x:String x:Key="Wren.Motion.Spline.EaseOut">0,0 0.58,1</x:String>
+  <x:String x:Key="Wren.Motion.Spline.EaseInOut">0.42,0 0.58,1</x:String>
+
+  <!-- DesignSystem.swift:188: Pointer hover feedback; .easeOut(duration: 0.12) -->
+  <x:Double x:Key="Wren.Motion.hover.DurationMs">120</x:Double>
+  <x:String x:Key="Wren.Motion.hover.KeySpline">0,0 0.58,1</x:String>
+
+  <!-- DesignSystem.swift:190: Selection and small state changes; .easeOut(duration: 0.16) -->
+  <x:Double x:Key="Wren.Motion.quick.DurationMs">160</x:Double>
+  <x:String x:Key="Wren.Motion.quick.KeySpline">0,0 0.58,1</x:String>
+
+  <!-- DesignSystem.swift:192: Layout changes; .easeInOut(duration: 0.22) -->
+  <x:Double x:Key="Wren.Motion.standard.DurationMs">220</x:Double>
+  <x:String x:Key="Wren.Motion.standard.KeySpline">0.42,0 0.58,1</x:String>
+
+  <!-- DesignSystem.swift:194: Switching space; same as swipe settle; .easeInOut(duration: 0.3) -->
+  <x:Double x:Key="Wren.Motion.space.DurationMs">300</x:Double>
+  <x:String x:Key="Wren.Motion.space.KeySpline">0.42,0 0.58,1</x:String>
+
+  <!-- DesignSystem.swift:196: Floating surfaces appear/leave; .easeOut(duration: 0.18) -->
+  <x:Double x:Key="Wren.Motion.surface.DurationMs">180</x:Double>
+  <x:String x:Key="Wren.Motion.surface.KeySpline">0,0 0.58,1</x:String>
+
+  <!-- DesignSystem.swift:198: Background tint following space colour edit; .easeInOut(duration: 0.3) -->
+  <x:Double x:Key="Wren.Motion.tint.DurationMs">300</x:Double>
+  <x:String x:Key="Wren.Motion.tint.KeySpline">0.42,0 0.58,1</x:String>
+
+  <!-- Other animation timings referenced by spec 2.12 (not in DesignSystem.swift): TabIconView change = scale 0.6 + fade with quick (0.16 s). -->
+  <x:Double x:Key="Wren.Motion.tabIcon.StartScale">0.6</x:Double>
+</ResourceDictionary>

@@ -119,7 +119,7 @@ Sizes are relative: S is a few days, M is about one to two weeks, L is two weeks
   - folders;
   - move to space;
   - reopen stack, max 50;
-  - archive at launch with the 12 h / 24 h / 7 d / 30 d / never choices;
+  - archive at start-up and on every sleep sweep (TabSleepManager.swift:84-86) with the 12 h / 24 h / 7 d / 30 d / never choices;
   - Tidy (duplicates, then group by site);
   - sleep eligibility (§4.4 exemptions: visible tab, split partner, audio, downloads);
   - history caps (20,000 entries, 60-s merge) and bookmarks.

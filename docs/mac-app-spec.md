@@ -112,7 +112,7 @@ Each item gives the exact user-facing behavior in brief, with the main code loca
   - Background tabs sleep after 10 min by default (choices: 0 = never, or a number of minutes). The web view is freed and a 700-px JPEG snapshot is shown on wake (§4.4, §4.2 "Sleeping").
   - A tab never sleeps while it is visible, private, downloading, capturing, full screen, playing media, or in PiP.
 - **Archive.**
-  - Today tabs unused for 12 h (choices 12 h / 24 h / 7 d / 30 d / never) move to the **Archive** when the app starts. Closed, tidied and cleared tabs go there too. It keeps up to 2000 entries (§4.2 "Archive").
+  - Today tabs unused for 12 h (choices 12 h / 24 h / 7 d / 30 d / never) move to the **Archive** when the app starts and on each sleep sweep while a window is visible (§4.4). Closed, tidied and cleared tabs go there too. It keeps up to 2000 entries (§4.2 "Archive").
   - Restore from the Library popover, the History window "Archived" tab, the Briefing, or ⇧⌘T.
 - **Tidy and Clear.**
   - **Tidy** archives duplicate Today tabs and groups the rest by site. Feedback is shown for 2.5 s (§4.2 "Tidy").
@@ -802,7 +802,7 @@ Restore (`:316-338`): `isNewInstall = !Persistence.hasSavedData`; load `session.
 
 ### Archive (`:1552-1628`)
 * Preference `archiveAfterHours` (UserDefaults), default **12**; choices 12 h, 24 h, 7 d, 30 d, 0 = never (`:1554-1560`, `Views/SidebarView.swift:1068-1074`).
-* At start, every Today (unpinned) tab that is not visible, has no active download and whose `lastActive` is older than the limit is archived with reason `inactive` (`:1564-1585`). Pinned tabs and favorites never auto-archive.
+* At start and on every sleep sweep (every 15–60 s while a window is visible; `State/TabSleepManager.swift:84-86`), every Today (unpinned) tab that is not visible, has no active download and whose `lastActive` is older than the limit is archived with reason `inactive` (`:1564-1585`). Pinned tabs and favorites never auto-archive.
 * `recordClosed` (`:1596-1607`) — skips private tabs and tabs with no URL or an `about:` URL; replaces any earlier entry for the same tab id; keeps the newest **2000** entries.
 * Restore (`:1611-1622`) — reopens in the space it came from (or the current one), restoring custom icon/title and re-pinning if it was pinned.
 
@@ -1395,7 +1395,7 @@ The hover-versus-keyboard highlight rule is also missing: the pointer only takes
 ## 6.4 P1 — Tab semantics
 
 ### 16. Tab lifecycle — Partial
-- **Auto-archive.** Windows runs every minute (`MainWindow.xaml.cs:73-74`, `:363-371`). Mac runs once at start-up only [§4.2 Archive]. On Windows, tabs therefore vanish while the user watches.
+- **Auto-archive.** Windows checks every minute (`MainWindow.xaml.cs:73-74`, `:363-371`). The Mac checks at start-up and on every sleep sweep, which runs every 15–60 s but only while a window is visible (`State/TabSleepManager.swift:56-86`) [§4.2 Archive]. Timing therefore roughly matches; the difference is that Windows also archives while the window is hidden.
 - **Archive reasons and limits.** Windows uses settings 0–720 h (`MainWindow.Dialogs.cs:15`). Mac offers fixed choices: 12 h, 24 h, 7 d, 30 d, never [§4.2].
 - **Save debounce.** Windows saves after 4 s (`MainWindow.xaml.cs:77`). Mac saves after 1.0 s [§4.2 Saving].
 - **Sleep.** 10 min on both; audio tabs are exempt on both. Mac also exempts the visible tab, split partners and downloading tabs, and keeps a snapshot [§4.4]. Windows: low memory + suspend, then the WebView is closed (`README.md`).
