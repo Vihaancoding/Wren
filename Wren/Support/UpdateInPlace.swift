@@ -71,11 +71,30 @@ enum UpdateInPlace {
         guard bundle.bundleIdentifier == expectedBundleID else { throw Failure.wrongApp("a different app") }
         let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
         guard version == expectedVersion else { throw Failure.wrongApp("version \(version ?? "unknown")") }
-        guard let executable = bundle.executableURL, FileManager.default.isExecutableFile(atPath: executable.path) else {
+        guard let executable = bundle.executableURL, ensureExecutable(executable) else {
             throw Failure.wrongApp("no program inside")
         }
         stripQuarantine(from: app)
         return app
+    }
+
+    /// True when the file exists and has its execute bits set, setting them if a sandboxed unzip
+    /// dropped them. The file's permission bits are read directly: `isExecutableFile` asks the
+    /// sandbox whether this process may run it, which says no for a freshly unpacked file even
+    /// when the bits are fine. The update has already passed the signature check by this point.
+    nonisolated static func ensureExecutable(_ file: URL) -> Bool {
+        let fm = FileManager.default
+        func mode() -> UInt16? {
+            guard let attributes = try? fm.attributesOfItem(atPath: file.path),
+                  let permissions = attributes[.posixPermissions] as? NSNumber else { return nil }
+            return permissions.uint16Value
+        }
+        guard var current = mode() else { return false }
+        if current & 0o111 == 0 {
+            try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: file.path)
+            current = mode() ?? 0
+        }
+        return current & 0o111 != 0
     }
 
     /// Files a sandboxed app writes are marked "downloaded from the internet", which would make
