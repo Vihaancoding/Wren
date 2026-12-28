@@ -347,8 +347,13 @@ final class WebViewController: NSObject, WKNavigationDelegate, WKUIDelegate {
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         if let tab { state?.diagnostics.processTerminated(tab) }
-        // The WebContent process crashed or was killed under memory pressure: reload.
-        webView.reload()
+        // The WebContent process crashed or was killed under memory pressure: reload. If it died
+        // before the first commit, webView.url is nil and reload() does nothing, so load the tab's URL.
+        if webView.url == nil, let url = tab?.url {
+            webView.load(URLRequest(url: url))
+        } else {
+            webView.reload()
+        }
     }
 
     private func handle(_ error: Error, in webView: WKWebView, provisional: Bool) {
