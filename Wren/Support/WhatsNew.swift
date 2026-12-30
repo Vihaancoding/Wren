@@ -94,7 +94,7 @@ enum WhatsNew {
         WhatsNewRelease(
             version: "1.4.0",
             headline: "Video calls",
-            summary: "Wren now knows when you are in a video call. It keeps the call safe, floats it over other tabs, takes you back with one key, and frees memory from tabs you aren't using while it runs.",
+            summary: "Wren now knows when you are in a video call. It keeps the call safe, floats it over other tabs, takes you back with one key, and uses less power while it runs.",
             items: [
                 .init(symbol: "video.fill", title: "Calls are marked",
                       detail: "A tab using your camera or microphone shows a red camera. It is never archived or put to sleep."),
@@ -104,8 +104,8 @@ enum WhatsNew {
                       detail: "Switch tabs and the call's video floats over your other windows. Come back and it returns to the page."),
                 .init(symbol: "rectangle.on.rectangle", title: "Share the current tab",
                       detail: "When a site asks to share your screen, choose Current Tab: no extra macOS permission. Choose Window or Screen for smooth video."),
-                .init(symbol: "speedometer", title: "Smoother calls",
-                      detail: "During a call Wren stops macOS from slowing it down, and puts tabs you aren't using to sleep after two minutes."),
+                .init(symbol: "bolt.badge.clock", title: "Less power during calls",
+                      detail: "While a call runs, Wren holds your camera to 720p at 30 fps and puts tabs you aren't using to sleep after two minutes. Audio and what you receive aren't changed. Turn it off in Settings › General › Video calls."),
             ],
             tour: [
                 .init(symbol: "video.fill", title: "Your call stays one key away",

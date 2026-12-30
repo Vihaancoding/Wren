@@ -117,8 +117,6 @@ final class BrowserState: ObservableObject {
     var whatsNewProgress = WhatsNewProgress(defaults: BrowserState.preferences)
     /// The tab in a video call, if any (see `BrowserState+Calls.swift`).
     @Published var callTabID: UUID?
-    /// Held while a call is running so macOS doesn't throttle Wren when its window is covered or hidden.
-    var callActivity: NSObjectProtocol?
     /// Update checks against GitHub Releases (see `BrowserState+Updates.swift`).
     let updates = UpdateController(defaults: BrowserState.preferences)
     /// The ArcX import window's choices (folders, what was read). Kept here so closing the window

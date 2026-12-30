@@ -15,13 +15,42 @@ final class CallTests: XCTestCase {
     }
 
     func testACallShortensTheSleepTimeButNeverTurnsNeverIntoSleeping() {
-        let short = TabSleepManager.callSleepSeconds
+        let short = CallPower.sleepSeconds
         XCTAssertEqual(TabSleepManager.effectiveSleep(configured: 600, inCall: true), short)
         XCTAssertEqual(TabSleepManager.effectiveSleep(configured: 600, inCall: false), 600)
         // Already shorter than the call limit: left alone.
         XCTAssertEqual(TabSleepManager.effectiveSleep(configured: 30, inCall: true), 30)
         // "Never sleep" is the user's choice, call or not.
         XCTAssertNil(TabSleepManager.effectiveSleep(configured: nil, inCall: true))
+    }
+
+    func testLowPowerModeSleepsSoonerAndTheSettingTurnsItAllOff() {
+        XCTAssertEqual(TabSleepManager.effectiveSleep(configured: 600, inCall: true, lowPowerMode: true),
+                       CallPower.lowPowerSleepSeconds)
+        XCTAssertLessThan(CallPower.lowPowerSleepSeconds, CallPower.sleepSeconds)
+        // "Save power during calls" off: nothing changes during a call.
+        XCTAssertEqual(TabSleepManager.effectiveSleep(configured: 600, inCall: true, savingPower: false, lowPowerMode: true), 600)
+    }
+
+    func testSavingPowerIsOnUnlessTurnedOff() throws {
+        let suite = "wren-callpower-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        XCTAssertTrue(CallPower.isOn(defaults))
+        defaults.set(false, forKey: CallPower.key)
+        XCTAssertFalse(CallPower.isOn(defaults))
+        XCTAssertEqual(CallPower.maxCameraHeight, 720)
+        XCTAssertEqual(CallPower.maxCameraFrameRate, 30)
+    }
+
+    /// The page script and the Swift limits must agree.
+    @MainActor
+    func testTheCameraCapInThePageMatchesTheLimits() {
+        let shim = PermissionBridge.shim
+        XCTAssertTrue(shim.contains("s.height > \(CallPower.maxCameraHeight)"))
+        XCTAssertTrue(shim.contains("max: \(CallPower.maxCameraHeight)"))
+        XCTAssertTrue(shim.contains("s.frameRate > \(CallPower.maxCameraFrameRate)"))
+        XCTAssertTrue(shim.contains("max: \(CallPower.maxCameraFrameRate)"))
     }
 
     @MainActor

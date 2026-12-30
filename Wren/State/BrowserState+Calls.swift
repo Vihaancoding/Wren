@@ -21,21 +21,12 @@ extension BrowserState {
     func callStateChanged() {
         let id = allTabs.first { $0.isInCall }?.id
         guard id != callTabID else { return }
-        let started = callTabID == nil && id != nil
-        let ended = callTabID != nil && id == nil
+        let changed = (callTabID == nil) != (id == nil)
         callTabID = id
-        if started {
-            // Without this macOS may slow Wren's timers and rendering once its window is covered
-            // or only a floating video is showing, which is when a call stutters.
-            callActivity = ProcessInfo.processInfo.beginActivity(
-                options: [.userInitiated, .latencyCritical], reason: "Video call")
-        }
-        if ended, let activity = callActivity {
-            ProcessInfo.processInfo.endActivity(activity)
-            callActivity = nil
-        }
-        if started || ended {
-            // The sleep rules differ during a call: re-plan and sweep now.
+        // No power assertion is taken: WebKit already keeps the app awake while a call uses the
+        // camera, microphone or audio, and a "latency critical" one would only cost energy.
+        if changed {
+            // Tabs you aren't using sleep sooner during a call: re-plan and sweep now.
             sleepManager.reschedule()
         }
     }

@@ -19,22 +19,24 @@ final class TabSleepManager: ObservableObject {
     private var timer: Timer?
     private var observers: [NSObjectProtocol] = []
 
-    /// While a call is running, tabs you aren't using sleep after this long at most, so the call
-    /// gets the memory and CPU. Pages with media, downloads and the call itself never sleep.
-    nonisolated static let callSleepSeconds: TimeInterval = 120
-
-    /// `configured` is the user's setting (nil = never). A call shortens a set time, never turns
-    /// "never" into sleeping.
-    nonisolated static func effectiveSleep(configured: TimeInterval?, inCall: Bool) -> TimeInterval? {
+    /// `configured` is the user's setting (nil = never). During a call, with "Save power during
+    /// calls" on, tabs you aren't using sleep after two minutes at most (one in Low Power Mode),
+    /// which frees CPU and memory. A call shortens a set time, never turns "never" into sleeping.
+    /// Pages with media, downloads and the call itself never sleep.
+    nonisolated static func effectiveSleep(configured: TimeInterval?, inCall: Bool,
+                                           savingPower: Bool = true, lowPowerMode: Bool = false) -> TimeInterval? {
         guard let configured else { return nil }
-        return inCall ? min(configured, callSleepSeconds) : configured
+        guard inCall, savingPower else { return configured }
+        return min(configured, lowPowerMode ? CallPower.lowPowerSleepSeconds : CallPower.sleepSeconds)
     }
 
     /// nil = never sleep tabs.
     var sleepAfter: TimeInterval? {
         let minutes = UserDefaults.standard.object(forKey: Self.minutesKey) as? Int ?? Self.defaultMinutes
         let configured: TimeInterval? = minutes > 0 ? TimeInterval(minutes) * 60 : nil
-        return Self.effectiveSleep(configured: configured, inCall: state?.callTabID != nil)
+        return Self.effectiveSleep(configured: configured, inCall: state?.callTabID != nil,
+                                   savingPower: CallPower.isOn(),
+                                   lowPowerMode: ProcessInfo.processInfo.isLowPowerModeEnabled)
     }
 
     func start() {

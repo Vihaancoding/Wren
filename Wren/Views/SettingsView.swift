@@ -42,6 +42,7 @@ private struct GeneralSettingsView: View {
     @AppStorage(BrowserState.peekFromPinnedKey) private var peekFromPinned = true
     @AppStorage(BrowserState.autoPictureInPictureKey) private var autoPictureInPicture = true
     @AppStorage(DS.Sidebar.widthKey) private var sidebarWidth = DS.Sidebar.defaultWidth
+    @AppStorage(CallPower.key) private var saveCallPower = true
 
     private let options: [(String, Int)] = [
         ("1 minute", 1), ("5 minutes", 5), ("10 minutes", 10), ("15 minutes", 15),
@@ -60,6 +61,12 @@ private struct GeneralSettingsView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Button("Open Tab Memory Debug View") { openWindow(id: "memory") }
+            }
+            Section("Video calls") {
+                Toggle("Save power during calls", isOn: $saveCallPower)
+                Text("While a call is running, Wren holds your camera to 720p at 30 frames a second, which is what call sites send to everyone anyway, and puts tabs you aren't using to sleep after two minutes (one in Low Power Mode). Audio, what you receive and screen sharing are not changed. Turn it off if you want a sharper camera.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
             DefaultBrowserSection()
             Section("Search") {

@@ -305,6 +305,8 @@ final class PermissionBridge: NSObject, WKScriptMessageHandlerWithReply, UNUserN
                   webView.window != nil, secure(origin) else { return (["state": "denied"], nil) }
             let inFront: @MainActor () -> WKWebView? = { [weak state] in (state?.peekTab ?? state?.selectedTab)?.webView }
             return (await screenShares.start(for: webView, host: origin.host, currentTab: inFront), nil)
+        case "callPower":
+            return (CallPower.isOn() ? "cap" : "none", nil)
         case "stopScreen":
             stopScreenShare(for: webView)
             return ("stopped", nil)
@@ -423,6 +425,31 @@ final class PermissionBridge: NSObject, WKScriptMessageHandlerWithReply, UNUserN
             if (canvas.width !== bmp.width || canvas.height !== bmp.height) { canvas.width = bmp.width; canvas.height = bmp.height; }
             ctx.drawImage(bmp, 0, 0); bmp.close();
           };
+          return stream;
+        } });
+      }
+
+      // Save power in calls: hold the camera to 720p at 30 fps (see CallPower). Only lowers what the
+      // site asked for after it has its stream; audio, screen shares and receiving are untouched.
+      if (secure && md && md.getUserMedia && !window.__wrenCam) {
+        Object.defineProperty(window, '__wrenCam', { value: true });
+        const realGUM = md.getUserMedia.bind(md);
+        Object.defineProperty(md, 'getUserMedia', { configurable: true, writable: true, value: async (constraints) => {
+          const stream = await realGUM(constraints);
+          try {
+            if (constraints && constraints.video && await ask('callPower') === 'cap') {
+              for (const track of stream.getVideoTracks()) {
+                const s = track.getSettings ? track.getSettings() : {};
+                const cap = {};
+                if (s.height > 720) cap.height = { max: 720 };
+                if (s.frameRate > 30) cap.frameRate = { max: 30 };
+                if (cap.height || cap.frameRate) {
+                  if (s.deviceId) cap.deviceId = { exact: s.deviceId };
+                  await track.applyConstraints(cap).catch(() => {});
+                }
+              }
+            }
+          } catch (e) {}
           return stream;
         } });
       }
