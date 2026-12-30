@@ -24,6 +24,7 @@ final class CallTests: XCTestCase {
         XCTAssertNil(TabSleepManager.effectiveSleep(configured: nil, inCall: true))
     }
 
+    @MainActor
     func testATabIsNotInACallByDefault() {
         XCTAssertFalse(BrowserTab(url: nil, title: "New Tab").isInCall)
     }
