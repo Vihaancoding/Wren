@@ -115,6 +115,10 @@ final class BrowserState: ObservableObject {
     @Published var whatsNewReleases: [WhatsNewRelease] = []
     /// The last version whose What's New was shown. Tests replace it with a throwaway store.
     var whatsNewProgress = WhatsNewProgress(defaults: BrowserState.preferences)
+    /// The tab in a video call, if any (see `BrowserState+Calls.swift`).
+    @Published var callTabID: UUID?
+    /// Held while a call is running so macOS doesn't throttle Wren when its window is covered or hidden.
+    var callActivity: NSObjectProtocol?
     /// Update checks against GitHub Releases (see `BrowserState+Updates.swift`).
     let updates = UpdateController(defaults: BrowserState.preferences)
     /// The ArcX import window's choices (folders, what was read). Kept here so closing the window
@@ -1572,7 +1576,7 @@ final class BrowserState: ObservableObject {
         var changed = false
         for space in spaces {
             let stale = space.tabs.filter { tab in
-                !isVisible(tab) && tab.activeDownloads == 0 && now.timeIntervalSince(tab.lastActive) >= limit
+                !isVisible(tab) && !tab.isInCall && tab.activeDownloads == 0 && now.timeIntervalSince(tab.lastActive) >= limit
             }
             for tab in stale {
                 recordClosed(tab, in: space, reason: .inactive, at: now)
@@ -2242,7 +2246,9 @@ final class BrowserState: ObservableObject {
     /// Switching away from a tab whose video is playing moves the video into Picture in Picture.
     private func autoEnterPictureInPicture(_ tab: BrowserTab) {
         guard autoPictureInPictureEnabled, let webView = tab.webView else { return }
-        webView.evaluateJavaScript(Self.autoPictureInPictureScript, in: nil, in: .defaultClient) { [weak tab] result in
+        // A call floats whatever it shows; other pages only a playing video with sound.
+        let script = tab.isInCall ? Self.callPictureInPictureScript : Self.autoPictureInPictureScript
+        webView.evaluateJavaScript(script, in: nil, in: .defaultClient) { [weak tab] result in
             let entered = (try? result.get()) as? Bool ?? false
             Task { @MainActor in
                 if entered { tab?.autoPictureInPicture = true }

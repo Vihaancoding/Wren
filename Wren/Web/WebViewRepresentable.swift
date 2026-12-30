@@ -197,12 +197,36 @@ final class WebViewController: NSObject, WKNavigationDelegate, WKUIDelegate {
             },
             webView.observe(\.canGoForward, options: [.new]) { [weak self] view, _ in
                 MainActor.assumeIsolated { self?.sync(view) }
+            },
+            // A page using the camera or microphone is a video call.
+            webView.observe(\.cameraCaptureState, options: [.new]) { [weak self] view, _ in
+                MainActor.assumeIsolated { self?.syncCall(view) }
+            },
+            webView.observe(\.microphoneCaptureState, options: [.new]) { [weak self] view, _ in
+                MainActor.assumeIsolated { self?.syncCall(view) }
             }
         ]
     }
 
+    /// WebKit reports capture as active or muted while a call has the device open.
+    nonisolated static func isCapturing(camera: WKMediaCaptureState, microphone: WKMediaCaptureState) -> Bool {
+        camera != WKMediaCaptureState.none || microphone != WKMediaCaptureState.none
+    }
+
+    private func syncCall(_ webView: WKWebView) {
+        guard let tab, tab.webView === webView else { return }
+        let inCall = Self.isCapturing(camera: webView.cameraCaptureState, microphone: webView.microphoneCaptureState)
+        guard tab.isInCall != inCall else { return }
+        tab.isInCall = inCall
+        state?.callStateChanged()
+    }
+
     func detach(_ webView: WKWebView) {
         if let tab { state?.diagnostics.lifecycle(tab, "Web view released (tab slept or closed)") }
+        if let tab, tab.isInCall {
+            tab.isInCall = false
+            state?.callStateChanged()
+        }
         state?.permissions.cancelPending(for: webView)
         observations.forEach { $0.invalidate() }
         observations = []

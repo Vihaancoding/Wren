@@ -156,12 +156,41 @@ private struct SidebarToolbar: View {
                 }
             }
             Spacer(minLength: 0)
+            if state.callIsInBackground {
+                CallButton()
+                    .transition(.opacity)
+            }
             NavigationButtons(tab: state.selectedTab)
             ExtensionsButton(extensions: state.extensions)
         }
         .padding(.horizontal, DS.Sidebar.gap - 4)
         .frame(height: 40)
         .background(WindowDragArea())
+    }
+}
+
+/// Shown while a video call is running in a tab you are not looking at: one click goes back to it.
+private struct CallButton: View {
+    @EnvironmentObject private var state: BrowserState
+    @State private var hovering = false
+
+    var body: some View {
+        Button { state.returnToCall() } label: {
+            Image(systemName: "video.fill")
+                .font(.system(size: DS.Icon.toolbar - 1, weight: .medium))
+                .foregroundStyle(Color.red)
+                .frame(width: DS.Sidebar.iconButton, height: DS.Sidebar.iconButton)
+                .background(
+                    RoundedRectangle(cornerRadius: DS.Radius.control, style: .continuous)
+                        .fill(hovering ? DS.Palette.sidebarHover : Color.clear)
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .help("Back to your call  ⌃⌘J")
+        .accessibilityLabel("Back to your call")
+        .accessibilityIdentifier("call-return")
     }
 }
 
@@ -1322,6 +1351,13 @@ struct TabRow: View {
                 Image(systemName: "rectangle.split.2x1")
                     .font(.system(size: DS.Icon.micro + 1))
                     .foregroundStyle(DS.Palette.textTertiary)
+            }
+            if tab.isInCall {
+                Image(systemName: "video.fill")
+                    .font(.system(size: DS.Icon.micro + 1))
+                    .foregroundStyle(Color.red)
+                    .help("In a call")
+                    .accessibilityLabel("In a call")
             }
             if hovering && !isRenaming {
                 Button {

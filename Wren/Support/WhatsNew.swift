@@ -91,6 +91,33 @@ enum WhatsNew {
                 .init(symbol: "map", title: "Tours for big features",
                       detail: "Releases with major features offer a short walkthrough. Reopen any time from Help › What's New in Wren."),
             ]),
+        WhatsNewRelease(
+            version: "1.4.0",
+            headline: "Video calls",
+            summary: "Wren now knows when you are in a video call. It keeps the call safe, floats it over other tabs, takes you back with one key, and frees memory from tabs you aren't using while it runs.",
+            items: [
+                .init(symbol: "video.fill", title: "Calls are marked",
+                      detail: "A tab using your camera or microphone shows a red camera. It is never archived or put to sleep."),
+                .init(symbol: "arrow.uturn.backward", title: "Back to your call",
+                      detail: "Press ⌃⌘J, or click the red camera in the toolbar, from any tab or Space."),
+                .init(symbol: "pip", title: "The call floats when you leave it",
+                      detail: "Switch tabs and the call's video floats over your other windows. Come back and it returns to the page."),
+                .init(symbol: "rectangle.on.rectangle", title: "Share the current tab",
+                      detail: "When a site asks to share your screen, choose Current Tab: no extra macOS permission. Choose Window or Screen for smooth video."),
+                .init(symbol: "speedometer", title: "Smoother calls",
+                      detail: "During a call Wren stops macOS from slowing it down, and puts tabs you aren't using to sleep after two minutes."),
+            ],
+            tour: [
+                .init(symbol: "video.fill", title: "Your call stays one key away",
+                      body: "While a call is running in another tab, a red camera appears in the toolbar. Click it, or press the shortcut, to go straight back, even from another Space.",
+                      shortcut: "⌃⌘J", spokenShortcut: "Control Command J"),
+                .init(symbol: "pip", title: "Float the call",
+                      body: "Leave the call's tab and its video floats over your other windows. You can also float it or put it back yourself from the Tabs menu or the command bar.",
+                      whereToFind: "Tabs › Float Call"),
+                .init(symbol: "rectangle.on.rectangle", title: "Share the current tab",
+                      body: "When a site asks to share your screen, choose Share Current Tab. Wren shares the page you are looking at and follows you between tabs, without asking macOS for screen recording. It refreshes a few times a second, so pick Window or Screen for video.",
+                      whereToFind: "when a site asks to share"),
+            ]),
     ]
 
     /// The releases newer than `lastSeen` up to and including `current`, oldest first.

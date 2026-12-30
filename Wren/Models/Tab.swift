@@ -58,6 +58,8 @@ final class BrowserTab: ObservableObject, Identifiable {
     /// Wren moved this tab's video into Picture in Picture when you switched away; switching
     /// back brings it home.
     var autoPictureInPicture = false
+    /// The page is using the camera or microphone: a video call. Set from WebKit's capture state.
+    @Published var isInCall = false
 
     private var controller: WebViewController?
 

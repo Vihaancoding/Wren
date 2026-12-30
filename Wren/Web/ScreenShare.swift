@@ -9,14 +9,62 @@ import WebKit
 /// downscaled JPEG frames are pushed into a canvas in the page whose `captureStream()` is the
 /// MediaStream the site receives. Limits: video only (no audio), ~10 frames per second, capped at
 /// 1280 px wide — a deliberate trade for staying on public API.
+///
+/// Sharing "the current tab" is the other source: it needs no screen-recording permission and no
+/// picker. Wren snapshots the tab you are looking at about five times a second and sends those
+/// frames the same way. Lower frame rate than a window share, so it suits pages, slides and
+/// documents; it follows you when you switch tabs, and skips the call's own tab so the call never
+/// shows itself.
 @MainActor
 final class ScreenShareCoordinator: NSObject, SCContentSharingPickerObserver {
     private var sessions: [ObjectIdentifier: ScreenShareSession] = [:]
     private var pickerContinuation: CheckedContinuation<SCContentFilter?, Never>?
 
-    func start(for webView: WKWebView, host: String) async -> [String: Any] {
+    private enum Source { case currentTab, windowOrScreen, cancel }
+
+    /// `currentTab` is the web view in front, which a tab share follows.
+    func start(for webView: WKWebView, host: String, currentTab: @escaping @MainActor () -> WKWebView?) async -> [String: Any] {
         let id = ObjectIdentifier(webView)
         stop(for: webView)
+        switch await chooseSource(for: webView, host: host) {
+        case .cancel:
+            return ["state": "denied"]
+        case .currentTab:
+            let session = ScreenShareSession(webView: webView) { [weak self] in
+                self?.sessions[id] = nil
+            }
+            session.startTabSharing(currentTab: currentTab)
+            sessions[id] = session
+            // The canvas takes the size of the first frame; this is only where it starts.
+            return ["state": "granted", "width": 1280, "height": 720]
+        case .windowOrScreen:
+            return await startWindowOrScreen(for: webView, id: id)
+        }
+    }
+
+    private func chooseSource(for webView: WKWebView, host: String) async -> Source {
+        let alert = NSAlert()
+        alert.messageText = "Share with \(host)?"
+        alert.informativeText = "“Current Tab” shares the tab you are looking at and follows you as you switch tabs. It needs no extra macOS permission and refreshes a few times a second, which is fine for pages and slides. For smooth video, share a window or screen instead. Your call tab is never shown back to the call."
+        alert.addButton(withTitle: "Share Current Tab")
+        alert.addButton(withTitle: "Window or Screen…")
+        alert.addButton(withTitle: "Cancel")
+        let response: NSApplication.ModalResponse
+        if let window = webView.window {
+            response = await withCheckedContinuation { continuation in
+                alert.beginSheetModal(for: window) { continuation.resume(returning: $0) }
+            }
+        } else {
+            response = alert.runModal()
+        }
+        switch response {
+        case .alertFirstButtonReturn: return .currentTab
+        case .alertSecondButtonReturn: return .windowOrScreen
+        default: return .cancel
+        }
+    }
+
+    private func startWindowOrScreen(for webView: WKWebView, id: ObjectIdentifier) async -> [String: Any] {
         guard let filter = await pick() else { return ["state": "denied"] }
         let size = Self.captureSize(for: filter)
         let session = ScreenShareSession(webView: webView) { [weak self] in
@@ -114,9 +162,45 @@ final class ScreenShareSession: NSObject, SCStreamOutput, SCStreamDelegate {
         self.stream = stream
     }
 
+    // MARK: Current tab
+
+    private var tabLoop: Task<Void, Never>?
+
+    /// Snapshots whatever tab is in front, about five times a second, one at a time.
+    func startTabSharing(currentTab: @escaping @MainActor () -> WKWebView?) {
+        tabLoop = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(200))
+                guard let self, !self.ended else { return }
+                await self.sendFrame(of: currentTab())
+            }
+        }
+    }
+
+    private func sendFrame(of target: WKWebView?) async {
+        // The call's own tab is skipped: showing it would send the call its own picture.
+        guard !frameInFlight, let target, target !== webView, target.window != nil else { return }
+        let configuration = WKSnapshotConfiguration()
+        configuration.snapshotWidth = NSNumber(value: 1280)
+        let image: NSImage? = await withCheckedContinuation { continuation in
+            target.takeSnapshot(with: configuration) { image, _ in continuation.resume(returning: image) }
+        }
+        guard let image, let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil),
+              let base64 = await Self.jpegBase64(from: cgImage) else { return }
+        push(base64)
+    }
+
+    /// Encoding takes a few milliseconds, so it runs off the main thread.
+    nonisolated private static func jpegBase64(from image: CGImage) async -> String? {
+        NSBitmapImageRep(cgImage: image).representation(using: .jpeg, properties: [.compressionFactor: 0.6])?
+            .base64EncodedString()
+    }
+
     func stop(notifyPage: Bool) {
         guard !ended else { return }
         ended = true
+        tabLoop?.cancel()
+        tabLoop = nil
         let stream = stream
         self.stream = nil
         Task { try? await stream?.stopCapture() }

@@ -303,7 +303,8 @@ final class PermissionBridge: NSObject, WKScriptMessageHandlerWithReply, UNUserN
         case "requestScreen":
             guard store.decision(.screenSharing, origin: key, profile: profile) != .deny,
                   webView.window != nil, secure(origin) else { return (["state": "denied"], nil) }
-            return (await screenShares.start(for: webView, host: origin.host), nil)
+            let inFront: @MainActor () -> WKWebView? = { [weak state] in (state?.peekTab ?? state?.selectedTab)?.webView }
+            return (await screenShares.start(for: webView, host: origin.host, currentTab: inFront), nil)
         case "stopScreen":
             stopScreenShare(for: webView)
             return ("stopped", nil)

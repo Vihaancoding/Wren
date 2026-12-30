@@ -115,6 +115,12 @@ struct BrowserCommands: Commands {
             Button("Previous Tab (Alternate)") { state.selectAdjacentTab(offset: -1) }
                 .keyboardShortcut(.tab, modifiers: [.control, .shift])
             Divider()
+            Button("Back to Call") { state.returnToCall() }
+                .keyboardShortcut("j", modifiers: [.command, .control])
+                .disabled(state.callTabID == nil)
+            Button("Float Call / Put It Back") { state.toggleCallFloat() }
+                .disabled(state.callTabID == nil)
+            Divider()
             Button("Pin / Unpin Tab") {
                 if let tab = state.selectedTab {
                     withAnimation(DS.Motion.standard) { state.togglePin(tab) }

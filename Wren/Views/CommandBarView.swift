@@ -494,6 +494,14 @@ struct CommandBarView: View {
         add("Show Welcome Tour", "hand.wave", nil, keywords: "onboarding tutorial intro guide help getting started") {
             state.showOnboarding()
         }
+        if state.callTabID != nil {
+            add("Back to Call", "video.fill", "⌃⌘J", keywords: "meeting video call zoom meet teams return") {
+                state.returnToCall()
+            }
+            add("Float Call", "pip", nil, keywords: "picture in picture meeting video call floating window") {
+                state.toggleCallFloat()
+            }
+        }
         add("What’s New in Wren", "sparkles", nil, keywords: "changelog release notes updates new features tour") {
             state.showWhatsNew()
         }

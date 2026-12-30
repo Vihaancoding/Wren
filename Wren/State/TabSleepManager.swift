@@ -19,10 +19,22 @@ final class TabSleepManager: ObservableObject {
     private var timer: Timer?
     private var observers: [NSObjectProtocol] = []
 
+    /// While a call is running, tabs you aren't using sleep after this long at most, so the call
+    /// gets the memory and CPU. Pages with media, downloads and the call itself never sleep.
+    nonisolated static let callSleepSeconds: TimeInterval = 120
+
+    /// `configured` is the user's setting (nil = never). A call shortens a set time, never turns
+    /// "never" into sleeping.
+    nonisolated static func effectiveSleep(configured: TimeInterval?, inCall: Bool) -> TimeInterval? {
+        guard let configured else { return nil }
+        return inCall ? min(configured, callSleepSeconds) : configured
+    }
+
     /// nil = never sleep tabs.
     var sleepAfter: TimeInterval? {
         let minutes = UserDefaults.standard.object(forKey: Self.minutesKey) as? Int ?? Self.defaultMinutes
-        return minutes > 0 ? TimeInterval(minutes) * 60 : nil
+        let configured: TimeInterval? = minutes > 0 ? TimeInterval(minutes) * 60 : nil
+        return Self.effectiveSleep(configured: configured, inCall: state?.callTabID != nil)
     }
 
     func start() {
