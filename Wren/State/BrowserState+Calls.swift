@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 
 /// Video calls. A tab that has the camera or microphone open is "in a call": it is protected from
 /// being archived or put to sleep, it can float over other tabs, you can jump back to it from
