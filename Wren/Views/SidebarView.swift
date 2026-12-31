@@ -177,8 +177,8 @@ private struct CallButton: View {
     var body: some View {
         Button { state.returnToCall() } label: {
             Image(systemName: "video.fill")
-                .font(.system(size: DS.Icon.toolbar - 1, weight: .medium))
-                .foregroundStyle(Color.red)
+                .font(.system(size: DS.Icon.toolbar, weight: .medium))
+                .foregroundStyle(DS.Palette.textSecondary)
                 .frame(width: DS.Sidebar.iconButton, height: DS.Sidebar.iconButton)
                 .background(
                     RoundedRectangle(cornerRadius: DS.Radius.control, style: .continuous)
@@ -1355,7 +1355,7 @@ struct TabRow: View {
             if tab.isInCall {
                 Image(systemName: "video.fill")
                     .font(.system(size: DS.Icon.micro + 1))
-                    .foregroundStyle(Color.red)
+                    .foregroundStyle(DS.Palette.textTertiary)
                     .help("In a call")
                     .accessibilityLabel("In a call")
             }

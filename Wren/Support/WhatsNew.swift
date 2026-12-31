@@ -97,9 +97,9 @@ enum WhatsNew {
             summary: "Wren now knows when you are in a video call. It keeps the call safe, floats it over other tabs, takes you back with one key, and uses less power while it runs.",
             items: [
                 .init(symbol: "video.fill", title: "Calls are marked",
-                      detail: "A tab using your camera or microphone shows a red camera. It is never archived or put to sleep."),
+                      detail: "A tab using your camera or microphone shows a camera icon. It is never archived or put to sleep."),
                 .init(symbol: "arrow.uturn.backward", title: "Back to your call",
-                      detail: "Press ⌃⌘J, or click the red camera in the toolbar, from any tab or Space."),
+                      detail: "Press ⌃⌘J, or click the camera in the toolbar, from any tab or Space."),
                 .init(symbol: "pip", title: "The call floats when you leave it",
                       detail: "Switch tabs and the call's video floats over your other windows. Come back and it returns to the page."),
                 .init(symbol: "rectangle.on.rectangle", title: "Share the current tab",
@@ -109,7 +109,7 @@ enum WhatsNew {
             ],
             tour: [
                 .init(symbol: "video.fill", title: "Your call stays one key away",
-                      body: "While a call is running in another tab, a red camera appears in the toolbar. Click it, or press the shortcut, to go straight back, even from another Space.",
+                      body: "While a call is running in another tab, a camera icon appears in the toolbar. Click it, or press the shortcut, to go straight back, even from another Space.",
                       shortcut: "⌃⌘J", spokenShortcut: "Control Command J"),
                 .init(symbol: "pip", title: "Float the call",
                       body: "Leave the call's tab and its video floats over your other windows. You can also float it or put it back yourself from the Tabs menu or the command bar.",
